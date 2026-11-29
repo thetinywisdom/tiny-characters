@@ -38,7 +38,7 @@ frames in Xcode `.atlas` folders, with `sprites.json` (sizes and feet points).
 `race.html` (https://thetinywisdom.github.io/tiny-characters/race.html): a car race, full screen.
 You (the yellow car in the gold frame) and four computer cars, three laps of a circuit in the fields:
 kerbs and tyre stacks on the bends, grandstands, start lights, a grid. Arrow keys or WASD (on a phone:
-the buttons), P pauses, R races again. Lap and time, your best lap, your place and speed on the
+the buttons), hold Space in a bend to drift (a DRIFT button on a phone), P pauses, R races again. Lap and time, your best lap, your place and speed on the
 screen; the results at the end.
 
 Make your own track: a track is a layout (the middle of the road as points, a closed loop):

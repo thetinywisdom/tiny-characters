@@ -1,5 +1,5 @@
 // Tiny Race (the owner chose B, a circuit in the fields, Nov 2026): you and four cars, three laps,
-// full screen. Arrow keys / WASD (touch: the buttons), R: race again, P: pause.
+// full screen. Arrow keys / WASD (touch: the buttons), Space: drift, R: race again, P: pause.
 // Test hooks: window.tinyRace = { track, cars, you, state }; ?auto: you drive yourself (for checks).
 
 import { CIRCUIT, makeTrack, drawThing } from '../src/tinyRace.js';
@@ -10,7 +10,9 @@ const canvas = document.getElementById('race'), g = canvas.getContext('2d');
 const track = makeTrack(CIRCUIT), LAPS = 3, AUTO = new URLSearchParams(location.search).has('auto');
 
 // --- driving: one model for everyone ------------------------------------------------------------
-const VMAX = 172, ACC = 92, BRAKE = 230, GRIP = 360, TURN = 540, WMAX = 3.8, GRASS_MAX = 64;
+const VMAX = 172, ACC = 92, BRAKE = 230, GRIP = 520, TURN = 520, WMAX = 3.8, GRASS_MAX = 64;
+// drifting (the owner: only when you ask for it, Space): the nose swings round quicker, the tyres let go
+const DRIFT_TURN = 1.55, DRIFT_GRIP = 0.3;
 const RACERS = [
   { name: 'YOU', color: '#f2c230', you: true },
   { name: 'KAI', color: '#d8402f', power: 0.97, nerve: 0.87 },
@@ -23,7 +25,7 @@ let cars = [], state = null;
 const RECORD_KEY = `tinyRace.best.${CIRCUIT.name}`;
 let record = null;
 try { record = Number(localStorage.getItem(RECORD_KEY)) || null; } catch { record = null; }
-const keys = { up: false, down: false, left: false, right: false };
+const keys = { up: false, down: false, left: false, right: false, drift: false };
 
 function newRace() {
   // the grid: you start third, in the middle of the field
@@ -103,15 +105,16 @@ function drive(c, dt, input) {
   // turning: the nose turns quicker than the tyres can carry the car round (TURN > GRIP), so on a hard
   // bend the car slides a little (a drift); slow down for a hairpin. Pressing a pedal, a stuck car can
   // still turn a little, so it never sits nosed into a tree.
-  const sp = Math.abs(c.v), pedal = input.up || input.down ? 9 : 0;
-  const w = c.steer * Math.min(WMAX, TURN / Math.max(30, sp)) * Math.min(1, Math.max(sp, pedal) / 12) * (input.down && c.v <= 0 ? -1 : Math.sign(c.v || 1));
+  const sp = Math.abs(c.v), pedal = input.up || input.down ? 9 : 0, drifting = !!input.drift && sp > 45;
+  c.drifting = drifting;
+  const w = c.steer * Math.min(WMAX * (drifting ? 1.3 : 1), (TURN * (drifting ? DRIFT_TURN : 1)) / Math.max(30, sp)) * Math.min(1, Math.max(sp, pedal) / 12) * (input.down && c.v <= 0 ? -1 : Math.sign(c.v || 1));
   const dA = w * dt, f = c.v * Math.cos(dA) + c.side * Math.sin(dA), sd = -c.v * Math.sin(dA) + c.side * Math.cos(dA);
   c.a = wrapA(c.a + dA); c.v = f; c.side = sd;                                  // the car turns, its way along does not, at once
-  const grip = (surf === 'grass' ? GRIP * 0.6 : GRIP) * dt;                     // the tyres pull the sideways slide back, only so hard
+  const grip = GRIP * (surf === 'grass' ? 0.6 : 1) * (drifting ? DRIFT_GRIP : 1) * dt;   // the tyres pull the sideways slide back, only so hard
   c.side -= Math.sign(c.side) * Math.min(Math.abs(c.side), grip);
-  const most = Math.abs(c.v) * 0.58;                                            // never more than about 30 degrees sideways (no spins)
+  const most = Math.abs(c.v) * (drifting ? 0.62 : 0.3);                         // never more than about 32 degrees sideways (no spins)
   if (Math.abs(c.side) > most) c.side = Math.sign(c.side) * most;
-  c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), Math.abs(c.side) * 0.7 * dt); // sliding scrubs off speed
+  c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), Math.abs(c.side) * (drifting ? 0.25 : 0.7) * dt);   // sliding scrubs off a little speed
   c.x += Math.cos(c.a) * c.v * dt - Math.sin(c.a) * c.side * dt;
   c.y += Math.sin(c.a) * c.v * dt + Math.cos(c.a) * c.side * dt;
   // skid marks (sliding, or braking hard) and tyre smoke; dust off the grass
@@ -317,7 +320,11 @@ function hud(you) {
   if (you.best !== null) { panel(4, 33, 62, 11); text(`BEST ${clock(you.best)}`, 7, 36, 1, '#b8bcc4'); }
   // the start: 3, 2, 1, GO!
   const mid = (s, y, sc, col) => text(s, Math.round(VW / 2 - textW(s, sc) / 2), y, sc, col);
-  if (state.phase === 'count') { const n = 3 - Math.floor(state.t); panel(VW / 2 - 16, VH * 0.22, 32, 34); mid(n, VH * 0.22 + 5, 5, '#ff4030'); }
+  if (state.phase === 'count') {
+    const n = 3 - Math.floor(state.t); panel(VW / 2 - 16, VH * 0.22, 32, 34); mid(n, VH * 0.22 + 5, 5, '#ff4030');
+    const tip = document.body.classList.contains('touch') ? 'HOLD DRIFT IN A BEND TO SLIDE' : 'HOLD SPACE IN A BEND TO DRIFT';
+    panel(VW / 2 - textW(tip) / 2 - 5, VH * 0.22 + 38, textW(tip) + 10, 11); mid(tip, VH * 0.22 + 41, 1, '#f2c230');
+  }
   else if (state.t - state.go < 1) { panel(VW / 2 - 34, VH * 0.22, 68, 34); mid('GO!', VH * 0.22 + 5, 5, '#3fbf5a'); }
   // the last lap, the wrong way
   if (state.phase === 'race' && you.lap === LAPS && state.raceT - you.lapStart < 2 && Math.floor(state.t * 4) % 2) { panel(VW / 2 - 44, VH * 0.22, 88, 15); mid('FINAL LAP', VH * 0.22 + 4, 2, '#f2c230'); }
@@ -350,7 +357,7 @@ function results() {
 }
 
 // --- the controls ---------------------------------------------------------------------------
-const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const KEYMAP = { Space: 'drift', ShiftLeft: 'drift', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', (e) => {
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
   else if (e.code === 'KeyR') { newRace(); cam.set = false; }

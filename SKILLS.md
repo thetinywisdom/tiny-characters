@@ -980,13 +980,16 @@ at heading `atan2(sin a / KY, cos a)`.
 (`side`); the gas pulls up to the top speed (`VMAX` 172 px/s on the road, 64 on the grass, which also
 slows you down hard); the brake, then reverse; rolling to a stop. Steering answers at once (the owner:
 turning felt slow and laggy; the steer eases in at 24 / s). The nose turns at `min(WMAX, TURN / speed)`
-(3.8 rad/s, 540), quicker than the tyres can carry the car round (`GRIP` 360 px/s² of sideways pull,
-60 % on grass): turning moves the speed into `side`, the grip pulls it back, so on a hard bend the car
-slides a little (a drift; at most about 30 degrees, no spins; sliding scrubs off speed); a hairpin still
-needs braking. A car pressing a pedal can still turn a little standing still (never stuck nosed into a
-tree). Sliding (`side` over 20) or braking hard leaves skid marks: the rear tyres' tracks, a pixel line
+(3.8 rad/s, 520); turning moves the speed into `side` and the tyres pull it back (`GRIP` 520 px/s²,
+60 % on grass, slides of at most about 16 degrees): on the road normal turning holds (the owner: every
+turn became a drift, slowing you and hard to turn). **Drifting is on Space** (Left Shift too; a DRIFT
+button on touch screens), above 45 px/s: the nose swings round 1.55 times quicker (`DRIFT_TURN`), the
+tyres hold 0.3 as hard (`DRIFT_GRIP`), the slide goes up to about 32 degrees and scrubs off little
+speed; taken well it is a little quicker than gripping (21.9 s a lap against 22.6 in the check). A hairpin
+still needs braking. A car pressing a pedal can still turn a little standing still (never stuck nosed into
+a tree). Sliding (`side` over 20) or braking hard leaves skid marks: the rear tyres' tracks, a pixel line
 each, on a layer over the ground (darker asphalt, kerb or grass; cleared each race), with puffs of tyre
-smoke. The cars are drawn at 32 headings in the race (`drawVehicle`'s `dirs`; the town keeps 16). The slipstream: right behind another car, 4 %
+smoke. HOLD SPACE IN A BEND TO DRIFT shows under the countdown. The cars are drawn at 32 headings in the race (`drawVehicle`'s `dirs`; the town keeps 16). The slipstream: right behind another car, 4 %
 more top speed. Bumping: each car is two circles along it (foreshortened going up and down); against a
 tree, tyres or a stand the speed into it is lost and the front glances round to slide along; cars push
 each other apart, the one behind slowed.

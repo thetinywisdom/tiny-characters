@@ -738,6 +738,12 @@ bubble lab, so games can use them and they can grow.
     the size (every bend's radius too; laps about 23 s), longer grandstands; the computer cars use three
     lanes; the slide goes up to about 30 degrees.
 
+105. **Drift on Space** (the owner: "maybe need to press space to drift. otherwise every turn became a
+    drift, but it slows down, and make it hard to turn"): normal turning grips (no slide, no slowing);
+    holding Space (Left Shift; a DRIFT button on phones) swings the nose round quicker and lets the
+    tyres go, a slide of up to about 32 degrees that keeps most of the speed (a little quicker than
+    gripping when done well); a tip under the countdown; the phone's buttons a little smaller to fit.
+
 ## In progress
 
 - Vehicles, round two (the owner's order, Nov 2026; all done: 77, 78, 82 as a parcel truck, 84 as a coin-parking lot): 1. a more detailed redraw of the cars,
