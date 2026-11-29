@@ -727,6 +727,12 @@ bubble lab, so games can use them and they can grow.
     no shortcut across the infield (16 checkpoints), a track record kept in the browser, paused when
     you leave the tab.
 
+103. **Quicker steering, drift and skid marks** (the owner: "turning feels slow and laggy, lets also
+    do skid marks and a little drift on hard bends"): the steering answers at once and turns tighter,
+    the cars are drawn at 32 headings (smoother turning), the nose turns quicker than the tyres hold so
+    a hard bend makes the car slide a little; skid marks (pixel lines from the rear tyres, kept for
+    the race) and tyre smoke when sliding or braking hard; the camera looks ahead along the slide.
+
 ## In progress
 
 - Vehicles, round two (the owner's order, Nov 2026; all done: 77, 78, 82 as a parcel truck, 84 as a coin-parking lot): 1. a more detailed redraw of the cars,

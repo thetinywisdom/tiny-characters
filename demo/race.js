@@ -10,7 +10,7 @@ const canvas = document.getElementById('race'), g = canvas.getContext('2d');
 const track = makeTrack(CIRCUIT), LAPS = 3, AUTO = new URLSearchParams(location.search).has('auto');
 
 // --- driving: one model for everyone ------------------------------------------------------------
-const VMAX = 172, ACC = 92, BRAKE = 230, GRIP = 330, WMAX = 3.2, GRASS_MAX = 64;
+const VMAX = 172, ACC = 92, BRAKE = 230, GRIP = 360, TURN = 540, WMAX = 3.8, GRASS_MAX = 64;
 const RACERS = [
   { name: 'YOU', color: '#f2c230', you: true },
   { name: 'KAI', color: '#d8402f', power: 0.97, nerve: 0.87 },
@@ -30,12 +30,13 @@ function newRace() {
   const order = [1, 2, 0, 3, 4], spots = track.grid(5);
   cars = order.map((ri, j) => {
     const r = RACERS[ri], sp = spots[j], q = track.near(sp.x, sp.y).q;
-    return { ...r, power: r.power ?? 1, nerve: r.nerve ?? 1, x: sp.x, y: sp.y, a: sp.a, v: 0, steer: 0, idx: q.i, s: q.s,
+    return { ...r, power: r.power ?? 1, nerve: r.nerve ?? 1, x: sp.x, y: sp.y, a: sp.a, v: 0, side: 0, steer: 0, idx: q.i, s: q.s,
       sector: sectorOf(q.s), next: 0, lap: 0, lapStart: 0, laps: [], best: null, finished: null, lane: (j % 2 ? 8 : -8), laneT: 0,
       brake: false, wrong: 0, dust: [] };
   });
   state = { phase: 'count', t: 0, raceT: 0, paused: false, results: [], go: 0, oldRecord: record };
   track.lights.lit = 0; track.lights.go = false;
+  sg?.clearRect(0, 0, track.W, track.H);
   window.tinyRace = { track, cars, you: cars.find((c) => c.you), state, keys, ms: () => frameMs };
 }
 const rel = (s) => (((s - track.start) % track.len) + track.len) % track.len;     // how far past the line
@@ -88,21 +89,51 @@ function drive(c, dt, input) {
   c.slip = cars.some((o) => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 60 && Math.cos(Math.atan2(o.y - c.y, o.x - c.x) - c.a) > 0.95 && Math.cos(o.a - c.a) > 0.9);
   const top = surf === 'grass' ? GRASS_MAX : VMAX * c.power * (c.boost ?? 1) * (c.slip ? 1.04 : 1);
   const turnIn = input.turn ?? (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  c.steer += (turnIn - c.steer) * Math.min(1, dt * 10);
+  c.steer += (turnIn - c.steer) * Math.min(1, dt * 24);                       // (the owner: turning felt slow; it answers at once now)
   if (input.up && c.v >= 0) c.v += ACC * Math.max(0.08, 1 - c.v / top) * dt * 1.6;
   else if (input.down) c.v = c.v > 0 ? Math.max(0, c.v - BRAKE * dt) : Math.max(-46, c.v - 70 * dt);
   else if (input.up && c.v < 0) c.v = Math.min(0, c.v + BRAKE * dt);
   else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 34 * dt);                // rolling to a stop
   if (c.v > top) c.v = Math.max(top, c.v - (surf === 'grass' ? 190 : 60) * dt);   // the grass holds you back
   c.brake = !!input.down && c.v > 1;
-  // turning: no tighter than the tyres hold (slow down for a hairpin), not at all standing still
-  // (pressing the pedals, a stuck car can still turn a little, so it never sits nosed into a tree)
+  // turning: the nose turns quicker than the tyres can carry the car round (TURN > GRIP), so on a hard
+  // bend the car slides a little (a drift); slow down for a hairpin. Pressing a pedal, a stuck car can
+  // still turn a little, so it never sits nosed into a tree.
   const sp = Math.abs(c.v), pedal = input.up || input.down ? 9 : 0;
-  const w = c.steer * Math.min(WMAX, GRIP / Math.max(30, sp)) * Math.min(1, Math.max(sp, pedal) / 12) * (input.down && c.v <= 0 ? -1 : Math.sign(c.v || 1));
-  c.a = wrapA(c.a + w * dt);
-  c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt;
-  // dust off the grass
+  const w = c.steer * Math.min(WMAX, TURN / Math.max(30, sp)) * Math.min(1, Math.max(sp, pedal) / 12) * (input.down && c.v <= 0 ? -1 : Math.sign(c.v || 1));
+  const dA = w * dt, f = c.v * Math.cos(dA) + c.side * Math.sin(dA), sd = -c.v * Math.sin(dA) + c.side * Math.cos(dA);
+  c.a = wrapA(c.a + dA); c.v = f; c.side = sd;                                  // the car turns, its way along does not, at once
+  const grip = (surf === 'grass' ? GRIP * 0.6 : GRIP) * dt;                     // the tyres pull the sideways slide back, only so hard
+  c.side -= Math.sign(c.side) * Math.min(Math.abs(c.side), grip);
+  const most = Math.abs(c.v) * 0.45;                                            // never more than about 24 degrees sideways (no spins)
+  if (Math.abs(c.side) > most) c.side = Math.sign(c.side) * most;
+  c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), Math.abs(c.side) * 0.7 * dt); // sliding scrubs off speed
+  c.x += Math.cos(c.a) * c.v * dt - Math.sin(c.a) * c.side * dt;
+  c.y += Math.sin(c.a) * c.v * dt + Math.cos(c.a) * c.side * dt;
+  // skid marks (sliding, or braking hard) and tyre smoke; dust off the grass
+  const skid = Math.abs(c.side) > 20 || (c.brake && sp > 90);
+  marks(c, skid, surf);
+  if (skid && surf !== 'grass' && Math.random() < dt * 24) c.dust.push({ x: c.x - Math.cos(c.a) * 10 + (Math.random() - 0.5) * 6, y: c.y - Math.sin(c.a) * 6 + 1, t: 0, c: Math.random() < 0.5 ? '#e4e6e8' : '#c8ccd0' });
   if (surf === 'grass' && sp > 20 && Math.random() < dt * 30) c.dust.push({ x: c.x - Math.cos(c.a) * 10, y: c.y - Math.sin(c.a) * 6 + 2, t: 0, c: Math.random() < 0.5 ? '#a89a70' : '#8aa070' });
+}
+
+// skid marks: the rear tyres' tracks, a pixel line each, on a layer over the ground (cleared each race)
+const skids = document.createElement('canvas');
+skids.width = track.W; skids.height = track.H;
+const sg = skids.getContext('2d');
+const SKID = { road: '#4e5156', kerb: '#7a4840', grass: '#748256', out: '#4e5156' };
+function marks(c, on, surf) {
+  const h = Math.atan2(Math.sin(c.a) / KY, Math.cos(c.a)), f = Math.hypot(Math.cos(h), KY * Math.sin(h)), L = 8 * f;
+  const rx = c.x - Math.cos(c.a) * L, ry = c.y - Math.sin(c.a) * L + 1, ox = -Math.sin(h) * 4.5, oy = Math.cos(h) * KY * 4.5;
+  const now = [[rx + ox, ry + oy], [rx - ox, ry - oy]];
+  if (on && c.lastMark) {
+    sg.fillStyle = SKID[surf];
+    for (let k = 0; k < 2; k++) {
+      const [ax, ay] = c.lastMark[k], [bx, by] = now[k], n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))));
+      for (let i = 0; i <= n; i++) sg.fillRect(Math.round(ax + ((bx - ax) * i) / n), Math.round(ay + ((by - ay) * i) / n), 1, 1);
+    }
+  }
+  c.lastMark = on ? now : null;
 }
 
 // the car's footprint on the screen: two circles along it (a car is 30 long, foreshortened going up and down)
@@ -241,15 +272,17 @@ const ORD = (n) => (n === 1 ? 'ST' : n === 2 ? 'ND' : n === 3 ? 'RD' : 'TH');
 function draw(t) {
   const you = cars.find((c) => c.you);
   // the view follows you, a little ahead of where you are going
-  const tx = you.x + Math.cos(you.a) * you.v * 0.45 - VW / 2, ty = you.y + Math.sin(you.a) * you.v * 0.45 - VH * 0.52;
+  const gx = Math.cos(you.a) * you.v - Math.sin(you.a) * you.side, gy = Math.sin(you.a) * you.v + Math.cos(you.a) * you.side;   // where it is going (with the slide)
+  const tx = you.x + gx * 0.4 - VW / 2, ty = you.y + gy * 0.4 - VH * 0.52;
   if (!cam.set) { cam.x = tx; cam.y = ty; cam.set = true; }
-  const k = 1 - Math.exp(-Math.min(0.1, t - (cam.t ?? t)) * 7.5); cam.t = t;   // (by time, the same on any screen's refresh rate)
+  const k = 1 - Math.exp(-Math.min(0.1, t - (cam.t ?? t)) * 9); cam.t = t;   // (by time, the same on any screen's refresh rate)
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   const vx = Math.round(Math.max(0, Math.min(track.W - VW, cam.x))), vy = Math.round(Math.max(0, Math.min(track.H - VH, cam.y)));
   g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
   g.fillStyle = '#20242c'; g.fillRect(0, 0, canvas.width, canvas.height);
   g.setTransform(dpx, 0, 0, dpx, 0, 0);
   g.drawImage(track.ground, vx, vy, Math.min(VW, track.W), Math.min(VH, track.H), 0, 0, Math.min(VW, track.W), Math.min(VH, track.H));
+  g.drawImage(skids, vx, vy, Math.min(VW, track.W), Math.min(VH, track.H), 0, 0, Math.min(VW, track.W), Math.min(VH, track.H));
   g.save(); g.translate(-vx, -vy);
   const items = [];
   const cheer = state.phase === 'done' || (state.phase === 'race' && state.t - state.go < 2.5);
@@ -261,7 +294,7 @@ function draw(t) {
   for (const c of cars) {
     for (const d of c.dust) { g.fillStyle = d.c; g.fillRect(Math.round(d.x), Math.round(d.y - d.t * 8), 1, 1); }
     const heading = (Math.atan2(Math.sin(c.a) / KY, Math.cos(c.a)) * 180) / Math.PI;
-    items.push({ y: c.y, draw: () => drawVehicle(g, { type: 'car', x: c.x, y: c.y, heading: (heading + 360) % 360, color: c.color, color2: '#2a2d32', seed: 1, brake: c.brake, you: c.you }) });
+    items.push({ y: c.y, draw: () => drawVehicle(g, { type: 'car', x: c.x, y: c.y, heading: (heading + 360) % 360, color: c.color, color2: '#2a2d32', seed: 1, brake: c.brake, you: c.you, dirs: 32 }) });
   }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();

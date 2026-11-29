@@ -246,8 +246,8 @@ const BRAKE = '#ff2a1c', AMBER = '#ffb428', SNOWTOP = '#eef2f6';
  * The sprite of a vehicle at one of 16 headings: { canvas, ox, oy } (where its ground middle is).
  * lamps: { brake, blink: 'l' | 'r' (that side's corner lamps lit amber), snow }.
  */
-function sprite(type, c, c2, dir, { brake = false, blink = null, snow = false, flash = null } = {}) {
-  const key = `${type}|${c}|${c2}|${dir}|${brake ? 'b' : ''}${blink ?? ''}${snow ? 's' : ''}${flash ?? ''}`;
+function sprite(type, c, c2, dir, { brake = false, blink = null, snow = false, flash = null, dirs = DIRS } = {}) {
+  const key = `${type}|${c}|${c2}|${dir}${dirs === DIRS ? '' : `/${dirs}`}|${brake ? 'b' : ''}${blink ?? ''}${snow ? 's' : ''}${flash ?? ''}`;
   if (!SPRITES.has(key)) {
     const S = SHAPES[type], lampLow = shade(LAMP, 0.85), hw = S.W / 2;
     const get = (u, v, z) => {
@@ -261,7 +261,7 @@ function sprite(type, c, c2, dir, { brake = false, blink = null, snow = false, f
       if (snow && z >= S.H - 3 && col !== GLASS && col !== TYRE && !S.shape(u, v, z + 1, c, c2, flash)) return SNOWTOP;
       return col;
     };
-    SPRITES.set(key, voxelSprite((bu, bv, bz) => get(bu + 0.5, bv + 0.5, bz + 0.5), S, (dir / DIRS) * 360, tone));
+    SPRITES.set(key, voxelSprite((bu, bv, bz) => get(bu + 0.5, bv + 0.5, bz + 0.5), S, (dir / dirs) * 360, tone));
   }
   return SPRITES.get(key);
 }
@@ -312,8 +312,8 @@ export function drawVehicle(g, v) {
   if (v.type === 'moped' || v.type === 'motorbike') { drawMotorbike(g, v); return; }
   const type = SHAPES[v.type] ? v.type : 'car', [c, c2] = coloursOf(v);
   const heading = v.heading ?? HEADING[v.facing ?? 'right'];
-  const dir = ((Math.round(heading / (360 / DIRS)) % DIRS) + DIRS) % DIRS;
-  const s = sprite(type, c, c2, dir, { brake: v.brake, blink: v.signal && v.blinkOn ? v.signal : null, snow: v.snow, flash: v.siren ? v.flash ?? 0 : null });
+  const D = v.dirs ?? DIRS, dir = ((Math.round(heading / (360 / D)) % D) + D) % D;   // (v.dirs: more turning steps, e.g. 32 in the race)
+  const s = sprite(type, c, c2, dir, { brake: v.brake, blink: v.signal && v.blinkOn ? v.signal : null, snow: v.snow, flash: v.siren ? v.flash ?? 0 : null, dirs: D });
   g.drawImage(s.canvas, Math.round(v.x) - s.ox, Math.round(v.y) - s.oy);
 }
 

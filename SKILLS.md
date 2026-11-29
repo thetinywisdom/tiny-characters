@@ -975,11 +975,17 @@ bump into (circles, the stands' boxes). The ground is drawn flat on the screen l
 cars are the town's voxel cars (`drawVehicle`, 16 directions): a car going at screen angle `a` is drawn
 at heading `atan2(sin a / KY, cos a)`.
 
-**Driving** (one model for everyone, 120 steps a second): speed along the heading; the gas pulls up to
-the top speed (`VMAX` 172 px/s on the road, 64 on the grass, which also slows you down hard); the
-brake, then reverse; rolling to a stop. Turning is never tighter than the tyres hold: the turn rate is
-`min(WMAX, GRIP / speed)` (so a hairpin needs braking), and a car pressing a pedal can still turn a
-little standing still (never stuck nosed into a tree). The slipstream: right behind another car, 4 %
+**Driving** (one model for everyone, 120 steps a second): speed along the heading (`v`) and sideways
+(`side`); the gas pulls up to the top speed (`VMAX` 172 px/s on the road, 64 on the grass, which also
+slows you down hard); the brake, then reverse; rolling to a stop. Steering answers at once (the owner:
+turning felt slow and laggy; the steer eases in at 24 / s). The nose turns at `min(WMAX, TURN / speed)`
+(3.8 rad/s, 540), quicker than the tyres can carry the car round (`GRIP` 360 px/s² of sideways pull,
+60 % on grass): turning moves the speed into `side`, the grip pulls it back, so on a hard bend the car
+slides a little (a drift; at most about 24 degrees, no spins; sliding scrubs off speed); a hairpin still
+needs braking. A car pressing a pedal can still turn a little standing still (never stuck nosed into a
+tree). Sliding (`side` over 20) or braking hard leaves skid marks: the rear tyres' tracks, a pixel line
+each, on a layer over the ground (darker asphalt, kerb or grass; cleared each race), with puffs of tyre
+smoke. The cars are drawn at 32 headings in the race (`drawVehicle`'s `dirs`; the town keeps 16). The slipstream: right behind another car, 4 %
 more top speed. Bumping: each car is two circles along it (foreshortened going up and down); against a
 tree, tyres or a stand the speed into it is lost and the front glances round to slide along; cars push
 each other apart, the one behind slowed.
@@ -1000,7 +1006,7 @@ beaten; ?auto keeps none). Away from the tab, the race pauses. The view follows 
 stops at the map's edges. The signs (a 3 × 5 pixel font on the view's own pixels): lap and time, your
 best lap, your place, the speed (km/h = px/s × 1.1), FINAL LAP, WRONG WAY, PAUSED, and the results
 (places, times, best laps, the track record; R or a tap races again). The camera eases by time (the
-same on any refresh rate). Keys: arrows / WASD, P pause, R restart; on touch
+same on any refresh rate), ahead of where the car is going (with its slide). Keys: arrows / WASD, P pause, R restart; on touch
 screens buttons (steer left, right; brake, gas). A phone's view is about 190 of the map's pixels on its
 short side (the canvas is `dpx` device pixels per map pixel, a whole number).
 
