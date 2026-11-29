@@ -116,8 +116,7 @@ canvas.addEventListener('pointerleave', () => { pointed = null; canvas.style.cur
 canvas.addEventListener('pointerdown', (e) => {
   closeMenu();
   const { x, y, who: hit } = pointAt(e);
-  // riding: tap the hint (or what it is over) to get on or off; driving, a tap is where to go
-  if (hint && Math.abs(x - hint.x) < hint.label.length * 2 + 8 && y > hint.y - 14 && y < hint.y + 26) { hint.act(); return; }
+  // riding: driving, a tap is where to go (the hint in the corner gets you on or off)
   if (ride && (ride.kind === 'car' || ride.kind === 'scooter')) { ride.to = { x, y }; return; }
   if (ride?.kind === 'bus') return;
   // tap someone: they stop and say a line that suits them (a white ring under them while they say it)
@@ -194,7 +193,7 @@ fullButton.onclick = () => (document.fullscreenElement ? document.exitFullscreen
 document.addEventListener('fullscreenchange', () => { fullButton.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
 // how to play: a tip at the bottom for the first 9 seconds (or until you move)
 const tip = document.querySelector('#tip');
-const hideTip = () => tip.classList.add('gone');
+const hideTip = () => { tip.classList.add('gone'); setTimeout(() => { tip.hidden = true; }, 900); };
 setTimeout(hideTip, 9000);
 showMenu();
 addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow') || 'wasd'.includes(e.key.toLowerCase())) setTimeout(hideTip, 1500); });
@@ -461,7 +460,7 @@ function frame(now) {
   g.save(); g.translate(-view.x, -view.y); drawSpeech(g, shownPeople, t, { bounds: view }); g.restore();
   drawClock(g, time, hour);
   hint = nearRide();
-  if (hint) drawHint(g, hint.label, hint.x - view.x, hint.y - view.y);
+  showHint(hint);
   const name = town.placeAt(you.x, you.y);
   if (name !== shown) { shown = name; here.textContent = name; }
   requestAnimationFrame(frame);
@@ -586,13 +585,15 @@ function driveStep(dt, dx, dy) {
   else { const diff = ((want - v.heading + 540) % 360) - 180, by = 320 * dt; v.heading = (Math.abs(diff) <= by ? want : v.heading + Math.sign(diff) * by + 360) % 360; }
   v.brake = false; v.lane.y = v.y;
 }
-// the hint: a dark tag with pixel letters, a little tail under it
-const HINT_LETTERS = { E: '111100110100111', R: '110101110101101', I: '111010010010111', D: '110101101101110', ':': '000010000010000', ' ': '000000000000000', O: '111101101101111', N: '101111111111101', G: '111100101101111', T: '111010010010010', F: '111100110100100' };
-function drawHint(g, label, x, y) {
-  x = Math.round(x); y = Math.round(y);
-  const w = label.length * 4 + 3;
-  g.fillStyle = 'rgba(32,36,44,0.85)'; g.fillRect(x - Math.floor(w / 2), y - 8, w, 9); g.fillRect(x - 1, y + 1, 3, 1);
-  g.fillStyle = '#f2f2ee';
-  let xx = x - Math.floor(w / 2) + 2;
-  for (const ch of label) { [...(HINT_LETTERS[ch] ?? HINT_LETTERS[' '])].forEach((b, i) => { if (b === '1') g.fillRect(xx + (i % 3), y - 6 + Math.floor(i / 3), 1, 1); }); xx += 4; }
+// the hint (the owner: not a big tag over the town all the time; a small plate in the corner, like the
+// place name): what E (or a tap on the plate) does here
+const hintPlate = document.querySelector('#hint');
+const touch = matchMedia('(pointer: coarse)').matches;
+hintPlate.onclick = () => hint?.act();
+let hintShown = null;
+function showHint(h) {
+  const label = h ? h.label.replace(/^E: /, '') : null;
+  if (label === hintShown) return;
+  hintShown = label; hintPlate.hidden = !label;
+  if (label) hintPlate.innerHTML = `<b>${touch ? 'Tap' : 'E'}</b> ${label[0]}${label.slice(1).toLowerCase()}`;
 }

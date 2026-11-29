@@ -620,8 +620,9 @@ experience"; chose B, one Menu button, from mock-ups on the real town): `index.h
 The canvas fills the window: a town pixel is `zoom` screen pixels (a whole number, about 150 town
 pixels across the window's short side, at least 2), the view `ceil(window / zoom)` town pixels
 (`fit()`, again on resize), drawn 4 times bigger underneath (`D`) as before. Over it: the clock (drawn
-in the canvas, top left), the place name (bottom left), a tip on how to play (fades after 9 s, sooner
-once you walk), the Menu button (top right). The menu (`#menu`; a panel on the right, from the bottom
+in the canvas, top left), the Menu button (top right), and in the bottom-left corner small quiet plates
+(the owner: control info a tertiary element, like the place name): a tip on how to play (fades after 9 s,
+sooner once you walk), what E does here (the ride hint), the place name. The menu (`#menu`; a panel on the right, from the bottom
 on a phone; Esc or a tap on the town closes it): Time (passing, day, night), Season and Weather (auto
 shows what it is now), Sound (on, off; M), Monsters (shown, hidden), New people, Full screen (the
 browser's own, on `document.documentElement`; not shown where there is none), the links to the
@@ -648,11 +649,11 @@ gone; 2-4 others start there hidden (`away`), one after another step down onto t
 walk off somewhere. (jam.js counts people in a vehicle: those boarding count inside the train.)
 
 **Riding** (demo/town.js, the owner, Nov 2026): `ride` = { kind: 'bike' | 'scooter' | 'car' | 'bus',
-v, to }. `nearRide()` gives the hint each frame ({ label, x, y, act }; `drawHint` in pixel letters):
+v, to }. `nearRide()` gives the hint each frame ({ label, x, y, act }; `showHint` puts it in the corner plate `#hint`, "E Ride" or "Tap Ride" on a touch screen; the owner: not a big tag over the town, quiet like the place name):
 the bike parking (`getOnBike`: you in the city-bike pose, 2 x speed), a parked moped, car, kei or van
 in `town.parked` (`getInto`: out of the list and any lot bay, into `traffic.vehicles` as a `player`
 vehicle with `you`, a dummy lane, your look as its rider), a bus standing at the stop you are at
-(`board`: you `away`, the bus `you`). E or a tap on the hint acts. `driveStep`: the keys or `ride.to`
+(`board`: you `away`, the bus `you`). E or a tap on the hint's plate acts. `driveStep`: the keys or `ride.to`
 (a tap), anywhere not blocked (the owner: drive and ride wherever you want), roads and lots always;
 other vehicles by their footprints (`depth`: a move is fine if it ends clear or less deep in), blocked
 ahead it slides sideways, held over 1.2 s it may edge through cars (`ghost`) till clear; clear of people; the scooter turns four ways, the car smoothly. traffic: `v.player` is

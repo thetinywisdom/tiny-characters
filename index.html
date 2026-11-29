@@ -11,8 +11,12 @@
   <body>
     <!-- the town fills the window (the owner chose B, Nov 2026: one Menu button, everything else in the menu) -->
     <canvas id="town" aria-label="A town of tiny buildings, streets and grounds with people walking around"></canvas>
-    <p id="here" class="pill here" aria-live="polite"></p>
-    <p id="tip" class="pill tip">Arrow keys or tap to walk · tap someone to talk · E to ride · M for sound</p>
+    <!-- the corner (the owner: control info quiet, like the place name): the tip, what E does here, where you are -->
+    <div class="corner">
+      <p id="tip" class="pill tip">Arrow keys or tap to walk · tap someone to talk · M sound</p>
+      <button type="button" id="hint" class="pill hint" hidden></button>
+      <p id="here" class="pill here" aria-live="polite"></p>
+    </div>
     <button type="button" id="menuButton" class="pill menuButton" aria-expanded="false" aria-controls="menu">☰ Menu</button>
     <aside id="menu" class="menu" hidden aria-label="Town settings">
       <button type="button" id="closeMenu" class="close" aria-label="Close the menu">✕</button>

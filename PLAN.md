@@ -763,6 +763,11 @@ bubble lab, so games can use them and they can grow.
     seed ◀ 🎲 ▶, the code and Copy), ← → through the tiles, the pick in the address; on a phone the
     details slide up. demo/demo.js removed.
 
+108. **Control info quiet** (the owner: "i dont want to see this all the time. make all control info a
+    tertiary element, similar to the location indicator"): the big E: GET OFF tag over the town is gone;
+    what E does shows as a small plate in the bottom-left corner over the place name ("E Get off", "Tap
+    Ride" on a phone; tap it to act), with the tip on how to play above them, as quiet as the place name.
+
 ## In progress
 
 - Vehicles, round two (the owner's order, Nov 2026; all done: 77, 78, 82 as a parcel truck, 84 as a coin-parking lot): 1. a more detailed redraw of the cars,

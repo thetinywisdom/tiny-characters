@@ -6,12 +6,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .pill { position: fixed; margin: 0; background: var(--plate); padding: 6px 10px; border: 0; z-index: 2; }
-.here { left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); }
+.corner { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: calc(100vw - 20px); }
+.corner .pill { position: static; font-size: 12px; padding: 4px 8px; color: var(--muted); }
+.here { color: var(--ink) !important; }
 .here:empty { display: none; }
+.hint { border: 0; cursor: pointer; min-height: 0; }
+.hint b { font-weight: 400; color: var(--ink); background: #3a3e44; padding: 0 4px; margin-right: 4px; }
 .menuButton { right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); min-height: 40px; padding: 8px 12px; }
-.tip { left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); max-width: calc(100vw - 40px); text-align: center; color: var(--ink); transition: opacity 0.8s; pointer-events: none; }
+.tip { transition: opacity 0.8s; pointer-events: none; }
 .tip.gone { opacity: 0; }
-@media (max-width: 600px) { .tip { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); font-size: 12px; } }
 
 .menu { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; max-width: 100vw; box-sizing: border-box; z-index: 3; background: var(--plate-solid);
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) 16px;
