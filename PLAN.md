@@ -733,6 +733,11 @@ bubble lab, so games can use them and they can grow.
     a hard bend makes the car slide a little; skid marks (pixel lines from the rear tyres, kept for
     the race) and tyre smoke when sliding or braking hard; the camera looks ahead along the slide.
 
+104. **A wider road, wider bends** (the owner: "hard to pass over someone because road is too small",
+    "make the curve wider so we can drift properly"): the road 48 px (was 32), the circuit 1.3 times
+    the size (every bend's radius too; laps about 23 s), longer grandstands; the computer cars use three
+    lanes; the slide goes up to about 30 degrees.
+
 ## In progress
 
 - Vehicles, round two (the owner's order, Nov 2026; all done: 77, 78, 82 as a parcel truck, 84 as a coin-parking lot): 1. a more detailed redraw of the cars,

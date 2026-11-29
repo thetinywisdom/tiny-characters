@@ -31,7 +31,7 @@ function newRace() {
   cars = order.map((ri, j) => {
     const r = RACERS[ri], sp = spots[j], q = track.near(sp.x, sp.y).q;
     return { ...r, power: r.power ?? 1, nerve: r.nerve ?? 1, x: sp.x, y: sp.y, a: sp.a, v: 0, side: 0, steer: 0, idx: q.i, s: q.s,
-      sector: sectorOf(q.s), next: 0, lap: 0, lapStart: 0, laps: [], best: null, finished: null, lane: (j % 2 ? 8 : -8), laneT: 0,
+      sector: sectorOf(q.s), next: 0, lap: 0, lapStart: 0, laps: [], best: null, finished: null, lane: (j % 2 ? 1 : -1) * Math.round(track.hw * 0.45), laneT: 0,
       brake: false, wrong: 0, dust: [] };
   });
   state = { phase: 'count', t: 0, raceT: 0, paused: false, results: [], go: 0, oldRecord: record };
@@ -67,11 +67,15 @@ function think(c, dt) {
   c.laneT -= dt;
   // (only for a slower car right ahead in its own lane, and only if the other lane is clear)
   const rel2 = (o) => { const dx = o.x - c.x, dy = o.y - c.y; return { fwd: dx * Math.cos(c.a) + dy * Math.sin(c.a), lat: -dx * Math.sin(c.a) + dy * Math.cos(c.a) }; };
-  const blocked = cars.some((o) => { if (o === c) return false; const { fwd, lat } = rel2(o); return fwd > 0 && fwd < 46 && Math.abs(lat) < 8 && o.v < c.v + 4; });
+  const blocked = cars.some((o) => { if (o === c) return false; const { fwd, lat } = rel2(o); return fwd > 0 && fwd < 46 && Math.abs(lat) < 9 && o.v < c.v + 4; });
   if (blocked && c.laneT <= 0) {
-    const to = c.lane > 0 ? -8 : 8, shift = to - c.lane;
-    const free = !cars.some((o) => { if (o === c) return false; const { fwd, lat } = rel2(o); return fwd > -34 && fwd < 40 && Math.abs(lat - shift) < 9; });
-    if (free) { c.lane = to; c.laneT = 1.5; }
+    // three lanes on the wide road (the owner: room to pass): the nearest other one that is clear
+    const L = Math.round(track.hw * 0.5), tries = [-L, 0, L].filter((l) => l !== c.lane).sort((a, b) => Math.abs(a - c.lane) - Math.abs(b - c.lane));
+    for (const to of tries) {
+      const shift = to - c.lane;
+      const free = !cars.some((o) => { if (o === c) return false; const { fwd, lat } = rel2(o); return fwd > -34 && fwd < 40 && Math.abs(lat - shift) < 9; });
+      if (free) { c.lane = to; c.laneT = 1.5; break; }
+    }
   }
   // (after a cut, it drives back to the checkpoint it missed)
   const look = 22 + c.v * 0.3, q = c.cut > 30 ? track.at(track.start + (c.next + 0.5) * (track.len / SECTORS)) : track.at(c.s + look), tx = q.x - q.ty * c.lane, ty = q.y + q.tx * c.lane;
@@ -105,7 +109,7 @@ function drive(c, dt, input) {
   c.a = wrapA(c.a + dA); c.v = f; c.side = sd;                                  // the car turns, its way along does not, at once
   const grip = (surf === 'grass' ? GRIP * 0.6 : GRIP) * dt;                     // the tyres pull the sideways slide back, only so hard
   c.side -= Math.sign(c.side) * Math.min(Math.abs(c.side), grip);
-  const most = Math.abs(c.v) * 0.45;                                            // never more than about 24 degrees sideways (no spins)
+  const most = Math.abs(c.v) * 0.58;                                            // never more than about 30 degrees sideways (no spins)
   if (Math.abs(c.side) > most) c.side = Math.sign(c.side) * most;
   c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), Math.abs(c.side) * 0.7 * dt); // sliding scrubs off speed
   c.x += Math.cos(c.a) * c.v * dt - Math.sin(c.a) * c.side * dt;

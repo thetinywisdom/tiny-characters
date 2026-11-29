@@ -960,7 +960,8 @@ The owner chose B (a circuit in the fields) from three mock-ups (A a street circ
 town, B a circuit, C a mountain road through the forest; C is to be the second track). Its own page,
 `race.html`, fills the window (Full screen asks the browser for the whole screen; Esc leaves).
 
-**A track is a layout** (`CIRCUIT`): `{ W, H, seed, terrain, hw, points, start, stands, trees }`.
+**A track is a layout** (`CIRCUIT`: 1690 × 1040, the road 48 px wide (`hw` 24; the owner: room to pass)
+and its bends 1.3 times as wide as first built (the owner: room to drift)): `{ W, H, seed, terrain, hw, points, start, stands, trees }`.
 `makeTrack` runs a closed Catmull-Rom curve through `points` (the middle of the road, driven in that
 order), sampled every half pixel with its tangent and bend (`k`, 1 / radius, signed; from the tangents
 6 px either side). For every pixel within reach of the road a table keeps the nearest sample and the
@@ -981,7 +982,7 @@ slows you down hard); the brake, then reverse; rolling to a stop. Steering answe
 turning felt slow and laggy; the steer eases in at 24 / s). The nose turns at `min(WMAX, TURN / speed)`
 (3.8 rad/s, 540), quicker than the tyres can carry the car round (`GRIP` 360 px/s² of sideways pull,
 60 % on grass): turning moves the speed into `side`, the grip pulls it back, so on a hard bend the car
-slides a little (a drift; at most about 24 degrees, no spins; sliding scrubs off speed); a hairpin still
+slides a little (a drift; at most about 30 degrees, no spins; sliding scrubs off speed); a hairpin still
 needs braking. A car pressing a pedal can still turn a little standing still (never stuck nosed into a
 tree). Sliding (`side` over 20) or braking hard leaves skid marks: the rear tyres' tracks, a pixel line
 each, on a layer over the ground (darker asphalt, kerb or grass; cleared each race), with puffs of tyre
@@ -990,8 +991,8 @@ more top speed. Bumping: each car is two circles along it (foreshortened going u
 tree, tyres or a stand the speed into it is lost and the front glances round to slide along; cars push
 each other apart, the one behind slowed.
 
-**The computer cars** (`think`): aim at the road 22 px + 0.3 s ahead, in their lane (±8 px; moved over
-only for a slower car right ahead in it, and only when the other lane is clear), and brake for the
+**The computer cars** (`think`): aim at the road 22 px + 0.3 s ahead, in their lane (three on the 48 px
+road: -12, 0, +12; moved over only for a slower car right ahead in it, to the nearest other lane that is clear), and brake for the
 bends ahead with room to stop (`safeSpeed`: for each bend in braking reach, the corner speed
 `sqrt(GRIP * nerve / k)`). Each has its `power` (top speed) and `nerve` (how hard it takes bends);
 close racing: a car more than 3 % of a lap ahead of you eases off (down to 93 %), one well behind
@@ -1010,7 +1011,7 @@ same on any refresh rate), ahead of where the car is going (with its slide). Key
 screens buttons (steer left, right; brake, gas). A phone's view is about 190 of the map's pixels on its
 short side (the canvas is `dpx` device pixels per map pixel, a whole number).
 
-**Checks**: ?auto runs a whole race (no page errors; about 18.5 s a lap, 56 s a race); a keyboard player
+**Checks**: ?auto runs a whole race (no page errors; about 23 s a lap, 70 s a race); a keyboard player
 (keys pressed 20 times a second, on or off) finishes; frame time under 1 ms at 1280 and 1920 wide.
 
 ## Common tasks

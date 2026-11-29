@@ -31,11 +31,11 @@ function hash(x, y, s = 0) {
 
 /** The demo's circuit: a long straight with the grandstand, a hairpin, an S, a sweeping bend. */
 export const CIRCUIT = {
-  name: 'Meadow circuit', W: 1300, H: 800, seed: 3, terrain: 'grass', hw: 16, start: 220,
-  points: [[247, 676], [650, 676], [988, 676], [1144, 611], [1183, 442], [1066, 351], [897, 403], [767, 325],
-    [806, 182], [650, 104], [377, 124], [221, 208], [143, 377], [163, 572]],
-  stands: [{ x: 290, y: 626, w: 200 }, { x: 520, y: 626, w: 120 }, { x: 730, y: 626, w: 160 }],
-  trees: { count: 700, types: ['oak', 'birch', 'poplar', 'fir', 'oak', 'maple'], clear: 44 },
+  // (the owner: a wider road to pass on, wider bends to drift through: the road 48 px, the map 1.3 times the size)
+  name: 'Meadow circuit', W: 1690, H: 1040, seed: 3, terrain: 'grass', hw: 24, start: 286,
+  points: [[321, 879], [845, 879], [1284, 879], [1487, 794], [1538, 575], [1386, 456], [1166, 524], [997, 422], [1048, 237], [845, 135], [490, 161], [287, 270], [186, 490], [212, 744]],
+  stands: [{ x: 377, y: 815, w: 260 }, { x: 676, y: 815, w: 156 }, { x: 870, y: 815, w: 208 }],
+  trees: { count: 1180, types: ['oak', 'birch', 'poplar', 'fir', 'oak', 'maple'], clear: 52 },
 };
 
 // --- the road's line -----------------------------------------------------------------------
@@ -134,7 +134,7 @@ export function makeTrack(layout = CIRCUIT) {
   Object.assign(track, { ground, things, solids });
   /** The starting grid: n places behind the line, two by two, staggered: [{ x, y, a }] (a: the angle, radians). */
   track.grid = (n) => Array.from({ length: n }, (_, j) => {
-    const q = at(track.start - 26 - j * 22), off = j % 2 ? 8 : -8;
+    const q = at(track.start - 26 - j * 22), off = (j % 2 ? 1 : -1) * Math.round(hw * 0.45);
     return { x: q.x - q.ty * off, y: q.y + q.tx * off, a: Math.atan2(q.ty, q.tx) };
   });
   return track;
@@ -163,7 +163,7 @@ export function paintTrack(g, track, { x: X, y: Y, w, h }) {
   // the grid boxes: a white bracket in front of each place
   const at = (s) => curve[Math.floor(((((s % len) + len) % len) / len) * curve.length) % curve.length];
   for (let j = 0; j < 6; j++) {
-    const q = at(start - 26 - j * 22 + 16), off = j % 2 ? 8 : -8, bx = Math.round(q.x - q.ty * off), by = Math.round(q.y + q.tx * off);
+    const q = at(start - 26 - j * 22 + 16), off = (j % 2 ? 1 : -1) * Math.round(hw * 0.45), bx = Math.round(q.x - q.ty * off), by = Math.round(q.y + q.tx * off);
     if (bx < X - 8 || bx > X + w + 8 || by < Y - 8 || by > Y + h + 8) continue;
     px(g, PAINT, bx, by - 3, 1, 7); px(g, PAINT, bx - 3, by - 3, 3, 1); px(g, PAINT, bx - 3, by + 3, 3, 1);
   }
