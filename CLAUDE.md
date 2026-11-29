@@ -69,11 +69,14 @@ people see and the public API).
   `tinyTraffic.js` (vehicles, lanes, lights, the train, the taxi rank),
   `tinySpeech.js`, `tinyLife.js` (poses, birds, steam ...), `tinyTown.js`
   (the map: layout, ground, walking, path finding, drawing a view, night).
-- `index.html` + `demo/town.js` (the town demo: walkers, you, taps, the
-  clock), `demo/life.js` (small life: who sits, rides, sweeps, plays ...),
-  `demo/demo.js` (the Looks and Gallery canvases).
-- `catalogue.html` + `demo/catalogue.js`: every item on a card with seeds and
-  a copy-code line (each card's code must draw exactly what it shows).
+- `index.html` + `demo/town.js` + `demo/town.css` (the town, full screen:
+  walkers, you, taps, the clock, the Menu with every setting),
+  `demo/life.js` (small life: who sits, rides, sweeps, plays ...),
+  `demo/sound.js` (what the town is heard doing).
+- `catalogue.html` + `demo/catalogue.js`: every item on a tile (groups and
+  kinds in a sidebar, a details panel with seeds and a copy-code line; each
+  item's code must draw exactly what it shows).
+- `race.html` + `demo/race.js` + `src/tinyRace.js`: Tiny Race.
 
 ## Checking a change
 

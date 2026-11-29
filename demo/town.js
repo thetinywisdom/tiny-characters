@@ -1,4 +1,4 @@
-import { BUILDINGS, SIGN_FONT, buildingSize, buildingSolids, drawBuilding } from '../src/tinyBuildings.js';
+import { buildingSize, buildingSolids } from '../src/tinyBuildings.js';
 import { LOOKS, facingFor, isOld, randomCharacter, seeded } from '../src/tinyCharacters.js';
 import { CAT_COATS, DOG_BREEDS, dogFor } from '../src/tinyAnimals.js';
 import { drawTownView, makeTown } from '../src/tinyTown.js';
@@ -10,28 +10,34 @@ import { makeTownSound } from './sound.js';
 // The town: a 2D map of streets and blocks. The view follows you (the gold
 // ring): arrow keys / WASD, or tap where to go (tap a building to walk to its
 // door); tap someone to make them talk. Everyone walks round the buildings.
-// The keys move whoever is in the canvas you tapped last (the town at first).
+// The page is only the town, filling the window; the settings are in the menu.
 const canvas = document.querySelector('#town'), g = canvas.getContext('2d');
-const VW = canvas.width, VH = canvas.height;
-// the canvas is drawn 4 times bigger underneath (the pixels stay as crisp),
-// so the shop signs have the pixels to write their names in DotGothic16
+// the town fills the window (the owner, Nov 2026): a town pixel is `zoom` screen pixels (a whole number,
+// about 150 town pixels across the window's short side), the view as many town pixels as fit; the canvas
+// is drawn 4 times bigger underneath (the pixels stay as crisp), so the shop signs have the pixels to
+// write their names in DotGothic16
 const D = 4;
-canvas.width = VW * D; canvas.height = VH * D;
+let VW = 200, VH = 150, zoom = 4;
+function fit() {
+  zoom = Math.max(2, Math.round(Math.min(innerWidth, innerHeight) / 150));
+  VW = Math.ceil(innerWidth / zoom); VH = Math.ceil(innerHeight / zoom);
+  canvas.width = VW * D; canvas.height = VH * D;
+  canvas.style.width = `${VW * zoom}px`; canvas.style.height = `${VH * zoom}px`;
+}
+fit();
+addEventListener('resize', fit);
 const here = document.querySelector('#here');
 const town = makeTown();
 const traffic = makeTraffic(town, { cars: 18, buses: 2 });
 const area = (name) => town.areas.find((a) => a.name === name);
-// the sounds (demo/sound.js): they start with your first tap or key (browsers ask for one); the Sound
-// button (or M) turns them off and on, remembered in this browser
-const townSound = makeTownSound({ town, traffic }), soundButton = document.querySelector('#sound');
+// the sounds (demo/sound.js): they start with your first tap or key (browsers ask for one); the menu's
+// Sound (or M) turns them off and on, remembered in this browser
+const townSound = makeTownSound({ town, traffic });
 try { townSound.sound.muted = localStorage.getItem('tinyTown.sound') === 'off'; } catch { /* no storage */ }
-const showSound = () => { if (soundButton) { soundButton.textContent = `Sound: ${townSound.sound.muted ? 'off' : 'on'}`; soundButton.setAttribute('aria-pressed', String(!townSound.sound.muted)); } };
 const wake = () => townSound.sound.start();
 addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-const toggleSound = () => { townSound.sound.muted = !townSound.sound.muted; townSound.sound.start(); showSound(); try { localStorage.setItem('tinyTown.sound', townSound.sound.muted ? 'off' : 'on'); } catch { /* no storage */ } };
-soundButton?.addEventListener('click', toggleSound);
-addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm' && !e.repeat && active()) toggleSound(); });
-showSound();
+const setSound = (on) => { townSound.sound.muted = !on; townSound.sound.start(); showMenu(); try { localStorage.setItem('tinyTown.sound', on ? 'on' : 'off'); } catch { /* no storage */ } };
+addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey) setSound(townSound.sound.muted); });
 
 let ride = null, hint = null;   // riding (below): { kind: 'bike' | 'scooter' | 'car' | 'bus', v, to }; the hint shown
 let people, you, seed = 11, players = [], ball = null, smallLife = null;
@@ -90,8 +96,7 @@ newPeople();
 // for trying things out in the browser's console (and for tests): the town, its traffic, you
 window.tinyTown = { town, traffic, sound: townSound.sound, get you() { return you; }, get people() { return people; }, get life() { return smallLife; }, get hour() { return hour; }, set hour(h) { hour = h; } };
 
-const active = () => (document.body.dataset.active ?? 'town') === 'town';
-addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow') && active()) e.preventDefault(); keys.add(e.key.toLowerCase()); if (e.key.toLowerCase() === 'e' && hint && !e.repeat) hint.act(); });
+addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow') && menu.hidden) e.preventDefault(); keys.add(e.key.toLowerCase()); if (e.key.toLowerCase() === 'e' && hint && !e.repeat) hint.act(); });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 
@@ -109,7 +114,7 @@ let pointed = null;
 canvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; pointed = pointAt(e).who ?? null; canvas.style.cursor = pointed ? 'pointer' : ''; });
 canvas.addEventListener('pointerleave', () => { pointed = null; canvas.style.cursor = ''; });
 canvas.addEventListener('pointerdown', (e) => {
-  document.body.dataset.active = 'town';
+  closeMenu();
   const { x, y, who: hit } = pointAt(e);
   // riding: tap the hint (or what it is over) to get on or off; driving, a tap is where to go
   if (hint && Math.abs(x - hint.x) < hint.label.length * 2 + 8 && y > hint.y - 14 && y < hint.y + 26) { hint.act(); return; }
@@ -124,11 +129,9 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!town.blocked(to.x, to.y)) you.path = town.findPath(you, to);
 });
 document.querySelector('#newTown').onclick = newPeople;
-// monsters: their speeds (a zombie shambles, a werewolf runs), and a button to hide them
+// monsters: their speeds (a zombie shambles, a werewolf runs); the menu shows or hides them
 const MONSTER_SPEED = { zombie: 7, werewolf: 26, ghostGirl: 9, reaper: 11, spider: 18, skeleton: 13, skull: 16 };
 let showMonsters = true;
-const monstersButton = document.querySelector('#monsters');
-monstersButton.onclick = () => { showMonsters = !showMonsters; monstersButton.textContent = showMonsters ? 'Hide monsters' : 'Show monsters'; monstersButton.setAttribute('aria-pressed', showMonsters); };
 
 // the time of day: an hour every 8 seconds, from 4 in the afternoon (so the
 // evening comes soon); the button keeps it day or night instead
@@ -137,14 +140,8 @@ let hour = 16, timeMode = 'passing';
 // the address tries the others;
 // ?time=night starts at night
 const params = new URLSearchParams(location.search), LIGHTS = ['soft', 'bands', 'dither', 'mixed'].includes(params.get('lights')) ? params.get('lights') : 'bands';
-const timeButton = document.querySelector('#time'), clock = document.querySelector('#clock');
-timeButton.onclick = () => {
-  timeMode = { passing: 'day', day: 'night', night: 'passing' }[timeMode];
-  timeButton.textContent = `Time: ${timeMode}`;
-  if (timeMode === 'day') hour = 12; else if (timeMode === 'night') hour = 22;
-};
-if (params.get('time') === 'night') timeButton.onclick();
-if (params.get('time') === 'night') timeButton.onclick();   // passing -> day -> night
+const setTime = (mode) => { timeMode = mode; if (mode === 'day') hour = 12; else if (mode === 'night') hour = 22; showMenu(); };
+if (params.get('time') === 'night') { timeMode = 'night'; hour = 22; }
 // the season and the weather (the owner's choice, Nov 2026): left on auto, the season follows the
 // real month and the weather changes by 3-hour spells of the town's day: rain now and then (snow
 // in winter), a third of it stormy (lightning), windy spells, fog some early mornings; the buttons
@@ -154,7 +151,6 @@ const SEASON_MODES = ['auto', 'spring', 'summer', 'autumn', 'winter'], WEATHER_M
 let seasonMode = SEASON_MODES.includes(params.get('season')) ? params.get('season') : 'auto';
 let weatherMode = WEATHER_MODES.includes(params.get('weather')) ? params.get('weather') : 'auto';
 let day = 0;                                                               // days gone by on the town's clock
-const seasonButton = document.querySelector('#season'), weatherButton = document.querySelector('#weather');
 const seasonNow = () => (seasonMode === 'auto' ? SEASON_OF_MONTH[new Date().getMonth()] : seasonMode);
 /** The weather now: 'clear', 'rain', 'storm', 'wind' or 'fog' (in winter a storm is only snow). */
 const weatherNow = () => {
@@ -166,27 +162,42 @@ const weatherNow = () => {
   return w === 'storm' && seasonNow() === 'winter' ? 'rain' : w;
 };
 const rainingNow = () => ['rain', 'storm'].includes(weatherNow());
-const label = () => {
-  seasonButton.textContent = `Season: ${seasonMode === 'auto' ? `auto (${seasonNow()})` : seasonMode}`;
-  const w = weatherNow(), name = w === 'rain' && seasonNow() === 'winter' ? 'snow' : w;
-  weatherButton.textContent = `Weather: ${weatherMode === 'auto' ? `auto (${name})` : name}`;
+// --- the menu (the owner chose B, Nov 2026: the town full screen, one Menu button; time, season, weather,
+// sound, monsters, new people, full screen and the links in it) ----------------------------------------
+const menu = document.querySelector('#menu'), menuButton = document.querySelector('#menuButton');
+const openMenu = () => { menu.hidden = false; menuButton.setAttribute('aria-expanded', 'true'); showMenu(); menu.querySelector('button[aria-pressed="true"]')?.focus(); };
+function closeMenu() { if (menu.hidden) return; menu.hidden = true; menuButton.setAttribute('aria-expanded', 'false'); }
+menuButton.onclick = () => (menu.hidden ? openMenu() : closeMenu());
+document.querySelector('#closeMenu').onclick = () => { closeMenu(); menuButton.focus(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { closeMenu(); menuButton.focus(); } });
+const SETTERS = {
+  time: setTime,
+  season: (v) => { seasonMode = v; showMenu(); },
+  weather: (v) => { weatherMode = v; showMenu(); },
+  sound: (v) => setSound(v === 'on'),
+  monsters: (v) => { showMonsters = v === 'on'; showMenu(); },
 };
-seasonButton.onclick = () => { seasonMode = SEASON_MODES[(SEASON_MODES.indexOf(seasonMode) + 1) % SEASON_MODES.length]; label(); };
-// full screen (the owner, Nov 2026): the town fills the screen; Esc leaves (the browser's own way out where it
-// has full screen; elsewhere, an iPhone, the town covers the page and Esc or the button closes it)
-const townBox = document.querySelector('#townBox'), fullButton = document.querySelector('#full'), exitFull = document.querySelector('#exitFull');
-const isFull = () => document.fullscreenElement === townBox || townBox.classList.contains('full');
-const showFull = () => { exitFull.hidden = !isFull(); fullButton.textContent = isFull() ? 'Exit full screen' : 'Full screen'; };
-const leaveFull = () => { if (document.fullscreenElement) document.exitFullscreen(); townBox.classList.remove('full'); showFull(); };
-fullButton.onclick = () => {
-  if (isFull()) return leaveFull();
-  if (townBox.requestFullscreen) townBox.requestFullscreen().catch(() => townBox.classList.add('full')).finally(showFull);
-  else { townBox.classList.add('full'); showFull(); }
-};
-exitFull.onclick = leaveFull;
-document.addEventListener('fullscreenchange', showFull);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isFull()) leaveFull(); });
-weatherButton.onclick = () => { weatherMode = WEATHER_MODES[(WEATHER_MODES.indexOf(weatherMode) + 1) % WEATHER_MODES.length]; label(); };
+for (const seg of menu.querySelectorAll('.seg[data-set]')) for (const b of seg.querySelectorAll('button')) b.onclick = () => SETTERS[seg.dataset.set](b.dataset.v);
+/** The menu shows what is on (and, on auto, what the season and the weather are now). */
+function showMenu() {
+  const on = { time: timeMode, season: seasonMode, weather: weatherMode, sound: townSound.sound.muted ? 'off' : 'on', monsters: showMonsters ? 'on' : 'off' };
+  const w = weatherNow(), wname = w === 'rain' && seasonNow() === 'winter' ? 'snow' : w;
+  for (const seg of menu.querySelectorAll('.seg[data-set]')) for (const b of seg.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.v === on[seg.dataset.set]));
+    if (b.dataset.v === 'auto') b.innerHTML = `Auto<span class="now">${seg.dataset.set === 'season' ? seasonNow() : wname}</span>`;
+  }
+}
+// full screen: the browser's own (Esc leaves it); where there is none (an iPhone) the button is not shown
+const fullButton = document.querySelector('#full');
+if (!document.documentElement.requestFullscreen) fullButton.hidden = true;
+fullButton.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
+document.addEventListener('fullscreenchange', () => { fullButton.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+// how to play: a tip at the bottom for the first 9 seconds (or until you move)
+const tip = document.querySelector('#tip');
+const hideTip = () => tip.classList.add('gone');
+setTimeout(hideTip, 9000);
+showMenu();
+addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow') || 'wasd'.includes(e.key.toLowerCase())) setTimeout(hideTip, 1500); });
 /** While it rains (or snows), walkers put their umbrellas up; afterwards they carry what they had (new people too). */
 function umbrellas(raining) {
   for (const p of people) {
@@ -375,7 +386,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
   // you: the keys (sliding along walls), else your path; riding something: see `ride`
   let dx = 0, dy = 0;
-  if (active()) {
+  if (menu.hidden) {
     dx = (keys.has('arrowright') || keys.has('d')) - (keys.has('arrowleft') || keys.has('a'));
     dy = (keys.has('arrowdown') || keys.has('s')) - (keys.has('arrowup') || keys.has('w'));
   }
@@ -433,10 +444,10 @@ function frame(now) {
   townSound.update(dt, t, { you, ride, view, people: shownPeople, life: smallLife, hour, season: seasonNow(), weather: weatherNow() });
   if (timeMode === 'passing') { const h = hour + dt / 8; if (h >= 24) day++; hour = h % 24; }
   const season = seasonNow(), raining = rainingNow();
-  umbrellas(raining); label(); footprints(season, raining, t);
+  umbrellas(raining); footprints(season, raining, t);
+  if (!menu.hidden && Math.floor(t) !== Math.floor(t - dt)) showMenu();   // (auto: the season and weather now)
   const hh = Math.floor(hour), mm = Math.floor((hour - hh) * 6) * 10;
   const time = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-  if (clock.textContent !== time) clock.textContent = time;
   // the view follows you
   view = {
     x: Math.round(Math.max(0, Math.min(town.W - VW, you.x - VW / 2))),
@@ -584,33 +595,4 @@ function drawHint(g, label, x, y) {
   g.fillStyle = '#f2f2ee';
   let xx = x - Math.floor(w / 2) + 2;
   for (const ch of label) { [...(HINT_LETTERS[ch] ?? HINT_LETTERS[' '])].forEach((b, i) => { if (b === '1') g.fillRect(xx + (i % 3), y - 6 + Math.floor(i / 3), 1, 1); }); xx += 4; }
-}
-
-// Buildings: each one on its own, with its name, three seeds of each: a seed
-// picks the width, floors, windows, door, roof and colours, so pick seeds
-// that come out at different sizes.
-const sheet = document.querySelector('#buildings');
-const SHOWN = 3;
-const SD = 6;                                                 // drawn 6 times bigger underneath, for the signs
-await document.fonts.load(`16px ${SIGN_FONT}`).catch(() => {});
-for (const [type, { label, widths, scale = 1 }] of Object.entries(BUILDINGS)) {   // (redrawn ones at their own size, 1.5)
-  if (type === 'torii' || type === 'shrineHall') continue;    // shown together as the shrine
-  const seeds = [], seen = new Set();
-  for (let seed = 1; seed <= 40 && seeds.length < SHOWN; seed++) {
-    const { w, h } = buildingSize({ type, seed, scale }), key = widths.length > 1 ? `${w}x${h}` : `${seed}`;
-    if (!seen.has(key)) { seen.add(key); seeds.push(seed); }
-  }
-  for (const seed of seeds) {
-    const { w, h } = buildingSize({ type, seed, scale });
-    const c = document.createElement('canvas');
-    c.width = (w + 4) * SD; c.height = (h + 4) * SD; c.className = 'bld';
-    c.style.setProperty('--w', w + 4);
-    const g = c.getContext('2d');
-    g.setTransform(SD, 0, 0, SD, 0, 0); g.imageSmoothingEnabled = false;
-    g.fillStyle = '#d8d2c4'; g.fillRect(0, h + 2, w + 4, 2);
-    drawBuilding(g, { type, x: 2 + w / 2, y: h + 2, seed, dpx: SD, scale });
-    const f = document.createElement('figure');
-    const cap = document.createElement('figcaption'); cap.textContent = `${label} (seed ${seed})`;
-    f.append(c, cap); sheet.append(f);
-  }
 }

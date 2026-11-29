@@ -2,39 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Tiny Characters</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Tiny Town</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" />
-    <link rel="stylesheet" href="./demo/demo.css" />
+    <link rel="stylesheet" href="./demo/town.css" />
   </head>
   <body>
-    <main>
-      <header>
-        <h1>TINY CHARACTERS</h1>
-        <p>Little pixel people and buildings from Tiny City Builder: a person is about 5 × 15 pixels. Move the one with the gold ring (arrow keys / WASD, or tap where to go); tap anyone to make them talk. Walk round the town: tap a building to go to its door. <a href="./catalogue.html">Open the catalogue</a>: every person, animal and building, with filters and seeds. <a href="./race.html">Play Tiny Race</a>: a car race on a circuit in the fields, full screen.</p>
-      </header>
-      <section>
-        <h2>Town</h2>
-        <div id="townBox"><canvas id="town" width="200" height="150" aria-label="A town of tiny buildings, streets and grounds with people walking around"></canvas><button type="button" id="exitFull" hidden>Exit full screen (Esc)</button></div>
-        <div class="row"><button type="button" id="newTown">New people</button><button type="button" id="monsters" aria-pressed="true">Hide monsters</button><button type="button" id="time">Time: passing</button><button type="button" id="season">Season: auto</button><button type="button" id="weather">Weather: auto</button><button type="button" id="sound" aria-pressed="true">Sound: on</button><button type="button" id="full">Full screen</button><span id="clock" class="here">16:00</span><span id="here" class="here" aria-live="polite"></span></div>
-      </section>
-      <section>
-        <h2>Looks</h2>
-        <canvas id="looks" width="200" height="124" aria-label="Starter looks, then every hairstyle, hat, outfit and carried thing, and a cat"></canvas>
-        <p class="note">Top: man, woman, boy, girl, grandpa, grandma, schoolboy, schoolgirl, salaryman, police, delivery, summer, rainy. Middle: hairstyles (short, bald, long, ponytail, ponytail walking, afro, bun, mohawk), fringe, moustache, cap, cap from the side, straw hat, tall, short, a kid. Bottom: jacket, suit, apron, yukata, sailor uniform, gakuran, police, shorts, skirt, backpack, bag, briefcase, walking stick, boxes, umbrella, a cat. Last: four views (front, side, back, side) of a woman, a schoolgirl with her randoseru, a salaryman and a ponytail with a backpack.</p>
-      </section>
-      <section>
-        <h2>Buildings</h2>
-        <div id="buildings" class="sheet"></div>
-      </section>
-      <section>
-        <h2>Gallery</h2>
-        <canvas id="gallery" width="200" height="72" aria-label="Rows of tiny pixel people in different colours"></canvas>
-        <div class="row"><button type="button" id="shuffle">Shuffle</button></div>
-      </section>
-    </main>
-    <script type="module" src="./demo/demo.js"></script>
+    <!-- the town fills the window (the owner chose B, Nov 2026: one Menu button, everything else in the menu) -->
+    <canvas id="town" aria-label="A town of tiny buildings, streets and grounds with people walking around"></canvas>
+    <p id="here" class="pill here" aria-live="polite"></p>
+    <p id="tip" class="pill tip">Arrow keys or tap to walk · tap someone to talk · E to ride · M for sound</p>
+    <button type="button" id="menuButton" class="pill menuButton" aria-expanded="false" aria-controls="menu">☰ Menu</button>
+    <aside id="menu" class="menu" hidden aria-label="Town settings">
+      <button type="button" id="closeMenu" class="close" aria-label="Close the menu">✕</button>
+      <h2>TINY TOWN</h2>
+      <div class="set"><h3>TIME</h3><div class="seg" data-set="time"><button type="button" data-v="passing">Passing</button><button type="button" data-v="day">Day</button><button type="button" data-v="night">Night</button></div></div>
+      <div class="set"><h3>SEASON</h3><div class="seg" data-set="season"><button type="button" data-v="auto">Auto</button><button type="button" data-v="spring">Spring</button><button type="button" data-v="summer">Summer</button><button type="button" data-v="autumn">Autumn</button><button type="button" data-v="winter">Winter</button></div></div>
+      <div class="set"><h3>WEATHER</h3><div class="seg" data-set="weather"><button type="button" data-v="auto">Auto</button><button type="button" data-v="clear">Clear</button><button type="button" data-v="rain">Rain</button><button type="button" data-v="storm">Storm</button><button type="button" data-v="wind">Wind</button><button type="button" data-v="fog">Fog</button></div></div>
+      <div class="set row"><h3>SOUND</h3><div class="seg" data-set="sound"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
+      <div class="set row"><h3>MONSTERS</h3><div class="seg" data-set="monsters"><button type="button" data-v="on">Shown</button><button type="button" data-v="off">Hidden</button></div></div>
+      <div class="seg"><button type="button" id="newTown">New people</button><button type="button" id="full">Full screen</button></div>
+      <div class="links"><a href="./catalogue.html">▦ Catalogue</a><a href="./race.html">▶ Tiny Race</a></div>
+      <p class="keys">Walk: arrow keys or WASD, or tap where to go. Tap a building to walk to its door, tap someone to make them talk. Near a bike, the scooter, a parked car or a bus at its stop: E or tap the hint to ride. M: sound. Esc: close this menu.</p>
+    </aside>
     <script type="module" src="./demo/town.js"></script>
   </body>
 </html>

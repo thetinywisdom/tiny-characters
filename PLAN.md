@@ -752,6 +752,17 @@ bubble lab, so games can use them and they can grow.
     school chime, birds, pigeons, crows, cicadas, crickets, rain, thunder, your engine. A Sound button
     (M) under the town. New: src/tinySound.js, demo/sound.js.
 
+107. **The town full screen; the catalogue on its own, easier to use** (the owner: "separate the town and
+    the catalog; make the town full screen experience; improve the UX of the catalogue"; chose from
+    mock-ups on the real pages: the town B, one Menu button; the catalogue A, a sidebar and a details
+    panel; the Looks, Buildings and Gallery sections removed): `index.html` is only the town, filling
+    the window (whole-pixel zoom, about 150 town pixels on the short side), the clock, the place name,
+    a tip, the Menu (time, season, weather, sound, monsters, new people, full screen, the links, the
+    keys). The catalogue: groups down the side with the group's kinds under it (strips on a phone),
+    tiles with names and each drawing as big as fits, a details panel (big preview, kinds to filter by,
+    seed ◀ 🎲 ▶, the code and Copy), ← → through the tiles, the pick in the address; on a phone the
+    details slide up. demo/demo.js removed.
+
 ## In progress
 
 - Vehicles, round two (the owner's order, Nov 2026; all done: 77, 78, 82 as a parcel truck, 84 as a coin-parking lot): 1. a more detailed redraw of the cars,

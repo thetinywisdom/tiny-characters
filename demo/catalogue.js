@@ -10,10 +10,11 @@ import { ICONS, SPEAKERS, drawSpeech, linesOf, sayDuration } from '../src/tinySp
 import { makeTrack, drawGrandstand, drawStartLights, drawTyreStack } from '../src/tinyRace.js';
 import { POSES, drawPose, drawPigeon, drawCrow, drawNappingCat, drawSwings, drawSteam, drawPetals, drawRubbish } from '../src/tinyLife.js';
 
-// The catalogue: every person, animal and building, with filters (group,
-// kind, search) and a seed per card (type it, or roll it with 🎲). The copy
-// button gives the line of code that draws exactly what the card shows.
-// The filters live in the address (#g=buildings&t=Japanese,Tall&q=ramen).
+// The catalogue: every person, animal, building, street thing, vehicle ... on a tile; groups in a sidebar
+// with each group's kinds under it (on a phone, strips along the top), search; pick a tile for the
+// details: a big preview, its kinds (tap one to filter by it), a seed to type, step or roll (🎲), and the
+// line of code that draws exactly what it shows, to copy. ← → step through the tiles, / searches.
+// The filters and what you picked live in the address (#g=Buildings&t=Japanese,Tall&q=ramen&i=building.sushi).
 
 const PEOPLE = {
   random: ['Random person', ['Adults', 'Random']], kid: ['Random kid', ['Kids', 'Random']],
@@ -240,19 +241,24 @@ items.push({ id: 'race.tyres', label: 'Tyre stack', group: 'Racing', tags: ['Tra
     code: () => "const track = makeTrack({ W, H, hw: 12, start: 40, points: [[20, 58], [70, 60], ...] }); g.drawImage(track.ground, 0, 0)" }); }
 
 // --- filters ---------------------------------------------------------------------
+// (the owner chose A, Nov 2026: groups in a sidebar with each group's kinds under it; small tiles with
+// names; a details panel with a big preview, the seed and the line of code. On a phone: the groups and
+// kinds as strips along the top, the details sliding up from the bottom when you tap a tile.)
 const GROUPS = ['All', 'People', 'Animals', 'Monsters', 'Combat', 'Speech', 'Life', 'Buildings', 'Doors & windows', 'Street', 'Nature', 'Racing'];
-const state = { g: 'All', t: new Set(), q: '' };
+const state = { g: 'All', t: new Set(), q: '', i: null };
 const fromHash = () => {
   const h = new URLSearchParams(location.hash.slice(1));
   state.g = GROUPS.includes(h.get('g')) ? h.get('g') : 'All';
   state.t = new Set((h.get('t') ?? '').split(',').filter(Boolean));
   state.q = h.get('q') ?? '';
+  state.i = items.some((it) => it.id === h.get('i')) ? h.get('i') : null;
 };
 const toHash = () => {
   const h = new URLSearchParams();
   if (state.g !== 'All') h.set('g', state.g);
   if (state.t.size) h.set('t', [...state.t].join(','));
   if (state.q) h.set('q', state.q);
+  if (state.i) h.set('i', state.i);
   history.replaceState(null, '', h.toString() ? `#${h}` : location.pathname);
 };
 const inGroup = (it) => state.g === 'All' || it.group === state.g;
@@ -261,91 +267,141 @@ const withTags = (it, tags) => tags.every((t) => it.tags.includes(t));
 const matches = (it) => inGroup(it) && withTags(it, [...state.t]) && searched(it);
 
 const $ = (s) => document.querySelector(s);
-const chip = (text, pressed, onClick, n) => {
+const narrow = matchMedia('(max-width: 720px)');           // a phone: the groups and kinds as strips
+const docked = matchMedia('(min-width: 1000px)');          // wide: the details panel always there
+const ORDER = ['Adults', 'Kids', 'Elderly', 'Uniforms', 'Random', 'Cats', 'Dogs', 'Weapons', 'Attacks', 'Household', 'Monster skills', 'Reactions', 'Undead', 'Ghosts', 'Beasts', 'Zombie', 'Werewolf', 'Ghost girl', 'Reaper', 'Giant spider', 'Skeleton', 'Flaming skull', 'Trees', 'Bushes', 'Terrain', 'Doors', 'Windows', 'Wood', 'Glass', 'Japanese', 'European', 'Mosque', 'Homes', 'Shops & food', 'Civic', 'Worship', 'Low', 'Tall', 'Lights', 'Seats', 'Things', 'Vehicles', 'Park', 'Railway', 'Stations', 'Icons', 'Lines', 'Poses', 'Birds', 'Town life', 'Track'];
+const navButton = (cls, text, n, pressed, onClick) => {
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', pressed);
-  b.textContent = text;
-  if (n !== undefined) { const s = document.createElement('span'); s.className = 'n'; s.textContent = n; b.append(s); }
-  b.onclick = onClick;
-  return b;
+  b.type = 'button'; b.className = cls; b.setAttribute('aria-pressed', pressed);
+  const l = document.createElement('span'); l.textContent = text;
+  const c = document.createElement('span'); c.className = 'n'; c.textContent = n;
+  b.append(l, c); b.onclick = onClick; return b;
 };
 function renderFilters() {
-  $('#groups').replaceChildren(...GROUPS.map((g) => chip(g, state.g === g, () => { state.g = g; state.t.clear(); update(); }, items.filter((it) => g === 'All' || it.group === g).length)));
-  const ORDER = ['Adults', 'Kids', 'Elderly', 'Uniforms', 'Random', 'Cats', 'Dogs', 'Weapons', 'Attacks', 'Household', 'Monster skills', 'Reactions', 'Undead', 'Ghosts', 'Beasts', 'Zombie', 'Werewolf', 'Ghost girl', 'Reaper', 'Giant spider', 'Skeleton', 'Flaming skull', 'Trees', 'Bushes', 'Terrain', 'Doors', 'Windows', 'Wood', 'Glass', 'Japanese', 'European', 'Mosque', 'Homes', 'Shops & food', 'Civic', 'Worship', 'Low', 'Tall', 'Lights', 'Seats', 'Things', 'Vehicles', 'Park', 'Railway', 'Stations', 'Icons', 'Lines', 'Poses', 'Birds', 'Town life'];
-  const tags = [...new Set(items.filter(inGroup).flatMap((it) => it.tags))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-  // each kind's count: how many you would see with it on
-  $('#tags').replaceChildren(...tags.map((t) => chip(t, state.t.has(t), () => { state.t.has(t) ? state.t.delete(t) : state.t.add(t); update(); },
-    items.filter((it) => inGroup(it) && withTags(it, [...state.t, t]) && searched(it)).length)));
+  const groups = GROUPS.map((g) => navButton('group', g, items.filter((it) => g === 'All' || it.group === g).length, state.g === g, () => { state.g = g; state.t.clear(); update(); }));
+  // the kinds of the group you are in, each with how many you would see with it on
+  const tags = state.g === 'All' ? [] : [...new Set(items.filter(inGroup).flatMap((it) => it.tags))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  const kinds = tags.map((t) => navButton('kind', t, items.filter((it) => inGroup(it) && withTags(it, [...state.t, t]) && searched(it)).length, state.t.has(t),
+    () => { state.t.has(t) ? state.t.delete(t) : state.t.add(t); update(); }));
+  if (narrow.matches) { $('#groups').replaceChildren(...groups); $('#tags').replaceChildren(...kinds); $('#tags').hidden = !kinds.length; }
+  else { const at = GROUPS.indexOf(state.g) + 1; groups.splice(at, 0, ...kinds); $('#groups').replaceChildren(...groups); $('#tags').replaceChildren(); $('#tags').hidden = true; }
+  $('#groups').querySelector('.group[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
 
-// --- cards -----------------------------------------------------------------------
+// --- tiles -----------------------------------------------------------------------
+// each drawing as big as fits its tile, in whole pixels (a wide one takes two tiles)
+const fit = (it, w, h) => Math.max(1, Math.min(Math.floor(w / it.w), Math.floor(h / it.h)));
+let last = 0;
 const cards = items.map((it) => {
-  const card = document.createElement('article'); card.className = 'card'; if (it.wide) card.style.gridColumn = 'span 2';
-  const stage = document.createElement('div'); stage.className = 'stage';
+  const card = document.createElement('button');
+  card.type = 'button'; card.className = 'tile'; if (it.wide) card.classList.add('wide');
+  card.setAttribute('aria-label', it.label);
+  const stage = document.createElement('span'); stage.className = 'stage';
   const c = document.createElement('canvas'); c.width = it.w * (it.dpx ?? 1); c.height = it.h * (it.dpx ?? 1);
-  const px = it.px || Math.max(1, Math.min(3, Math.floor((it.wide ? 360 : 170) / it.w), Math.floor(230 / it.h)));
-  c.style.setProperty('--w', it.w); c.style.setProperty('--px', px);
-  c.setAttribute('role', 'img'); c.setAttribute('aria-label', it.label);
+  const px = fit(it, it.wide ? 250 : 118, 92);
+  c.style.width = `${it.w * px}px`; c.style.height = `${it.h * px}px`;
   stage.append(c);
-  const info = document.createElement('div'); info.className = 'info';
-  info.innerHTML = `<div class="name"></div><div class="id"></div><div class="tags"></div>`;
-  info.querySelector('.name').textContent = it.label;
-  info.querySelector('.id').textContent = it.id;
-  info.querySelector('.tags').textContent = it.tags.join(' · ');
-  const seedRow = document.createElement('div'); seedRow.className = 'seed';
-  const input = Object.assign(document.createElement('input'), { type: 'number', min: 0, step: 1, value: it.seed });
-  input.setAttribute('aria-label', `Seed for ${it.label}`);
-  const roll = Object.assign(document.createElement('button'), { type: 'button', textContent: '🎲' });
-  roll.setAttribute('aria-label', `New look for ${it.label}`);
-  const copy = Object.assign(document.createElement('button'), { type: 'button', className: 'copy', textContent: 'Copy code' });
-  if (it.noSeed) seedRow.append(copy); else seedRow.append('Seed', input, roll, copy);
-  card.append(stage, info, seedRow);
-  const g = c.getContext('2d');
-  const view = { it, card, g, c, input, setSeed(n) { it.seed = Math.max(0, Math.floor(Number(n) || 0)); input.value = it.seed; paint(view, last); } };
-  input.onchange = () => view.setSeed(input.value);
-  roll.onclick = () => view.setSeed(1 + Math.floor(Math.random() * 9999));
-  copy.onclick = async () => {
-    const line = it.code(it.seed);
-    try { await navigator.clipboard.writeText(line); copy.textContent = 'Copied'; } catch { prompt('Copy this line:', line); }
-    setTimeout(() => { copy.textContent = 'Copy code'; }, 1200);
-  };
+  const name = document.createElement('span'); name.className = 'name'; name.textContent = it.label;
+  card.append(stage, name);
+  const view = { it, card, c, g: c.getContext('2d') };
+  card.onclick = () => select(it.id, true);
   return view;
 });
 $('#grid').append(...cards.map((v) => v.card));
 
-let last = 0;
-function paint(v, t) {
+function paint(v, t, g = v.g) {
   const d = v.it.dpx ?? 1;
-  v.g.setTransform(d, 0, 0, d, 0, 0); v.g.imageSmoothingEnabled = false;
-  v.g.clearRect(0, 0, v.it.w, v.it.h);
-  v.g.fillStyle = '#d8d2c4'; v.g.fillRect(0, v.it.h - 2, v.it.w, 2);
-  v.it.draw(v.g, v.it.seed, t, $('#animate').checked);
+  g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, v.it.w, v.it.h);
+  g.fillStyle = '#d8d2c4'; g.fillRect(0, v.it.h - 2, v.it.w, 2);
+  v.it.draw(g, v.it.seed, t, $('#animate').checked);
 }
 
-function update() {
+// --- the details -----------------------------------------------------------------
+const insp = $('#insp'), big = $('#big'), bg = big.getContext('2d');
+let chosen = null;
+function select(id, opened = false) {
+  chosen = cards.find((v) => v.it.id === id) ?? null;
+  state.i = chosen ? id : null;
+  for (const v of cards) v.card.setAttribute('aria-current', String(v === chosen));
+  if (!chosen) { insp.classList.remove('open'); $('#detail').hidden = true; $('#none').hidden = false; toHash(); return; }
+  const it = chosen.it;
+  $('#detail').hidden = false; $('#none').hidden = true;
+  big.width = it.w * (it.dpx ?? 1); big.height = it.h * (it.dpx ?? 1);
+  const px = fit(it, docked.matches ? 300 : Math.min(innerWidth - 48, 420), docked.matches ? 230 : 190);
+  big.style.width = `${it.w * px}px`; big.style.height = `${it.h * px}px`;
+  big.setAttribute('aria-label', it.label);
+  $('#dName').textContent = it.label; $('#dId').textContent = it.id;
+  $('#dTags').replaceChildren(...[it.group, ...it.tags].map((t, k) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+    b.onclick = () => { state.g = it.group; state.t = k ? new Set([t]) : new Set(); update(); };
+    return b;
+  }));
+  $('#seedRow').hidden = !!it.noSeed;
+  $('#seed').value = it.seed;
+  showCode();
+  paint(chosen, last, bg);
+  if (opened) insp.classList.add('open');
   toHash();
+}
+const showCode = () => { $('#code').textContent = chosen.it.code(chosen.it.seed); };
+const setSeed = (v, n) => { v.it.seed = Math.max(0, Math.floor(Number(n) || 0)); paint(v, last); if (v === chosen) { $('#seed').value = v.it.seed; showCode(); paint(v, last, bg); } };
+$('#seed').onchange = () => chosen && setSeed(chosen, $('#seed').value);
+$('#prevSeed').onclick = () => chosen && setSeed(chosen, chosen.it.seed - 1);
+$('#nextSeed').onclick = () => chosen && setSeed(chosen, chosen.it.seed + 1);
+$('#roll').onclick = () => chosen && setSeed(chosen, 1 + Math.floor(Math.random() * 9999));
+$('#closeInsp').onclick = () => { insp.classList.remove('open'); chosen?.card.focus(); };
+$('#copy').onclick = async () => {
+  const b = $('#copy');
+  try { await navigator.clipboard.writeText($('#code').textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren($('#code')); b.textContent = 'Selected: copy it with Ctrl+C'; }
+  setTimeout(() => { b.textContent = 'Copy code'; }, 1600);
+};
+
+function update() {
   renderFilters();
   let n = 0;
   for (const v of cards) { const show = matches(v.it); v.card.hidden = !show; if (show) n++; }
   $('#count').textContent = `${n} of ${items.length}`;
   $('#empty').hidden = n > 0;
   if ($('#q').value !== state.q) $('#q').value = state.q;
+  // the details: what you picked, while it is shown; on a wide screen, else the first one shown
+  if (!chosen || chosen.card.hidden) { const first = cards.find((v) => !v.card.hidden); select(docked.matches && first ? first.it.id : null); }
+  toHash();
 }
 $('#q').addEventListener('input', (e) => { state.q = e.target.value; update(); });
-addEventListener('keydown', (e) => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#q').focus(); } });
-addEventListener('hashchange', () => { fromHash(); update(); });
-$('#shuffleAll').onclick = () => cards.filter((v) => !v.card.hidden).forEach((v) => v.setSeed(1 + Math.floor(Math.random() * 9999)));
-$('#resetAll').onclick = () => cards.filter((v) => !v.card.hidden).forEach((v) => v.setSeed(0));
-$('#animate').onchange = () => cards.forEach((v) => paint(v, last));
+addEventListener('keydown', (e) => {
+  const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); $('#q').focus(); }
+  else if (e.key === 'Escape' && insp.classList.contains('open')) { insp.classList.remove('open'); chosen?.card.focus(); }
+  else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !typing && chosen) {       // the next or the one before
+    const shown = cards.filter((v) => !v.card.hidden), k = shown.indexOf(chosen) + (e.key === 'ArrowRight' ? 1 : -1);
+    if (shown[k]) { e.preventDefault(); select(shown[k].it.id, insp.classList.contains('open')); shown[k].card.focus(); }
+  }
+});
+addEventListener('hashchange', () => { fromHash(); update(); if (state.i && state.i !== chosen?.it.id) select(state.i); });
+$('#shuffleAll').onclick = () => cards.filter((v) => !v.card.hidden && !v.it.noSeed).forEach((v) => setSeed(v, 1 + Math.floor(Math.random() * 9999)));
+$('#resetAll').onclick = () => cards.filter((v) => !v.card.hidden && !v.it.noSeed).forEach((v) => setSeed(v, 0));
+$('#animate').onchange = () => { cards.forEach((v) => paint(v, last)); if (chosen) paint(chosen, last, bg); };
+narrow.addEventListener('change', renderFilters);
+docked.addEventListener('change', () => { if (chosen) select(chosen.it.id); else update(); });
 
 fromHash(); update();
+if (state.i) select(state.i, true);
 cards.forEach((v) => paint(v, 0));
 // the signs need DotGothic16: draw them again once it has loaded
-document.fonts.load(`16px ${SIGN_FONT}`).then(() => cards.forEach((v) => paint(v, last))).catch(() => {});
-// people and cats move; buildings are drawn again only when their seed changes
+document.fonts.load(`16px ${SIGN_FONT}`).then(() => { cards.forEach((v) => paint(v, last)); if (chosen) paint(chosen, last, bg); }).catch(() => {});
+// people and animals move; buildings are drawn again only when their seed changes; only what is on the screen
+const onScreen = new Set();
+const io = new IntersectionObserver((es) => { for (const e of es) { const v = cards.find((c) => c.card === e.target); if (e.isIntersecting) onScreen.add(v); else onScreen.delete(v); } });
+cards.forEach((v) => io.observe(v.card));
+const moves = (v) => v.it.group === 'People' || v.it.group === 'Animals' || v.it.group === 'Monsters' || v.it.animated;
 function frame(now) {
   last = now / 1000;
-  if ($('#animate').checked) for (const v of cards) if (!v.card.hidden && (v.it.group === 'People' || v.it.group === 'Animals' || v.it.group === 'Monsters' || v.it.animated)) paint(v, last);
+  if ($('#animate').checked) {
+    for (const v of onScreen) if (!v.card.hidden && moves(v)) paint(v, last);
+    if (chosen && moves(chosen)) paint(chosen, last, bg);
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

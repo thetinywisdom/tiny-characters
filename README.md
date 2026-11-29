@@ -8,7 +8,7 @@ canvas and scaled up with hard pixels. Plain JavaScript, no dependencies.
 **Try it:** https://thetinywisdom.github.io/tiny-characters/ (GitHub Pages,
 served from `main`). Or open `index.html` through any static server for the demo:
 a town to walk around (ride things: near the bike parking, the scooter, a car in the coin
-parking or a bus at its stop, press E or tap the hint; E again to get off; drive and ride anywhere that is not blocked; Full screen under the town, Esc to leave; sound (cars, the train, birds, rain, people talking ..., heard from where it happens; Sound or M turns it off); its time in the top-left corner, a sun or a moon by it; one town
+parking or a bus at its stop, press E or tap the hint; E again to get off; drive and ride anywhere that is not blocked; the town fills the window, its settings (time, season, weather, sound, monsters, new people, full screen) and the links to the catalogue and the race in the Menu at the top right; sound (cars, the train, birds, rain, people talking ..., heard from where it happens; M turns it off); its time in the top-left corner, a sun or a moon by it; one town
 hour passes every 8 seconds; a 2D map of streets, blocks and grounds; the view
 follows you; tap a building to walk to its door; move the one with the gold
 ring with the arrow keys / WASD or by tapping; tap anyone to make them talk),
@@ -55,16 +55,17 @@ track.surface(x, y);                                // 'road', 'kerb', 'grass' o
 
 ## The catalogue
 
-`catalogue.html` (linked from the demo) shows every person, animal and
-building on its own card. Filter by group (people, animals, buildings), by
-kind (adults, kids, elderly, uniforms, Japanese, European, homes, shops &
-food, civic, worship, tall, low, changes shape ...) and by name (press `/`).
-Each card has a seed: type one, or roll 🎲 for a new look (🎲 Shuffle all
-rolls every card you see; seed 0 is each look as designed). **Copy code**
-gives the line that draws exactly that card, for example
+`catalogue.html` (linked from the town's menu) shows every person, animal, monster, building, street
+thing, plant, vehicle and racing piece on a tile. The groups are down the left side, with the kinds of
+the group you are in under it (adults, kids, Japanese, homes, shops & food, tall ...); on a phone they
+are two strips along the top. Search by name (press `/`). Tap a tile for its details (beside the tiles
+on a wide screen, sliding up from the bottom on a phone): a big preview, its kinds (tap one to filter by
+it), the seed (type one, step it with ◀ ▶ or roll 🎲 for a new look; seed 0 is each look as designed),
+and the line of code that draws exactly what it shows, with **Copy code**, for example
 `drawBuilding(g, { type: 'mosque', x, y, seed: 8 })` or
-`drawCharacter(g, { ...lookFor('salaryman', 7), x, y }, t)`. The filters stay
-in the address, so a link opens the same list.
+`drawCharacter(g, { ...lookFor('salaryman', 7), x, y }, t)`. 🎲 Shuffle all rolls every tile you see;
+← → step through the tiles. The filters and what you picked stay in the address, so a link opens the
+same view.
 
 ## Use it
 
@@ -145,8 +146,8 @@ many, how spaced), its door (kind, side, colour), its roof (flat, pitched or
 hipped, colour, chimneys, dormers, towers, what is on a flat roof) and
 details like balconies, awnings and which side a sign is on. Everything
 stays on the same door and window sizes. The mosque's seed picks its wall,
-dome, minarets, side domes, windows and trim. The Buildings sheet shows
-three seeds of each; the town picks seeds that fit each block.
+dome, minarets, side domes, windows and trim. The catalogue shows each one
+(roll its seed for others); the town picks seeds that fit each block.
 
 ```js
 import { BUILDINGS, drawBuilding } from './src/tinyBuildings.js';
@@ -279,7 +280,7 @@ drawMonster(g, { type: 'zombie', variant: 'schoolgirl', x, y, facing: 'left', wa
 The catalogue shows them all under Monsters. In the demo's town they roam
 too (zombies on the streets, ghost girls round the shrine, a reaper by the
 chapel, skeletons in the schoolyard, werewolves, giant spiders and flaming
-skulls everywhere); **Hide monsters** under the town hides them.
+skulls everywhere); **Monsters: hidden** in the town's menu hides them.
 `drawTownView` draws any sprite with `monster: type` (and `variant`).
 
 ## Combat
@@ -402,7 +403,7 @@ tail lights. The light is pixel art too: three flat steps round each lamp
 and in the headlights' pools, and it never washes over cars or people; people standing in it take on its
 warm colour
 (`lights: 'soft' | 'dither' | 'mixed'` for other looks). In the demo an hour passes every 8 seconds from 4 in the
-afternoon (the clock is under the town); **Time** keeps it day or night
+afternoon (the clock is in the top-left corner); **Time** in the menu keeps it day or night
 instead.
 
 ## Seasons and weather
@@ -427,7 +428,7 @@ same on their own. The same `season` works
 on single plants (`drawTree` / `drawBush`), `snow: true` on a building
 (`drawBuilding`), and `groundInSeason(canvas, season)` on any ground picture.
 
-In the demo, **Season** and **Weather** under the town pick them; on *auto* the
+In the demo, **Season** and **Weather** in the town's menu pick them; on *auto* the
 season follows the real month and the weather changes by three-hour spells of the
 town's day: rain now and then (a third of it stormy), windy spells, fog some early
 mornings; walkers put their umbrellas up while it rains. The address takes

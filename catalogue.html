@@ -9,26 +9,48 @@
     <link rel="stylesheet" href="./demo/demo.css" />
     <link rel="stylesheet" href="./demo/catalogue.css" />
   </head>
-  <body>
-    <main class="cat">
-      <header>
-        <h1>TINY CATALOGUE</h1>
-        <p>Every tiny person, animal, building, street thing and vehicle. Filter, then roll a seed for a new look (🎲) or type one; people walk and turn to show all four sides; the copy button gives the line of code that draws exactly that. <a href="./index.html">Back to the town</a></p>
-      </header>
-      <section class="filters" aria-label="Filters">
-        <input id="q" type="search" placeholder="Search (press /)" aria-label="Search by name" autocomplete="off" />
-        <div class="chips" id="groups" role="group" aria-label="Group"></div>
-        <div class="chips" id="tags" role="group" aria-label="Kind"></div>
-        <div class="row">
-          <button type="button" id="shuffleAll">🎲 Shuffle all</button>
-          <button type="button" id="resetAll" class="quiet">Seed 0 for all</button>
+  <body class="cat">
+    <!-- the owner chose A (Nov 2026): a sidebar of groups and kinds, tiles, a details panel -->
+    <header class="bar">
+      <h1>TINY CATALOGUE</h1>
+      <input id="q" type="search" placeholder="Search (press /)" aria-label="Search by name" autocomplete="off" />
+      <span id="count" class="count" aria-live="polite"></span>
+      <a href="./index.html" class="back">← Town</a>
+    </header>
+    <div class="layout">
+      <nav class="nav" aria-label="Groups and kinds">
+        <div id="groups" class="groups"></div>
+        <div id="tags" class="tags" hidden></div>
+      </nav>
+      <main class="main">
+        <div class="tools">
           <label class="check"><input type="checkbox" id="animate" checked /> Walk and turn round</label>
-          <span id="count" class="count" aria-live="polite"></span>
+          <button type="button" id="shuffleAll" class="quiet">🎲 Shuffle all</button>
+          <button type="button" id="resetAll" class="quiet">Seed 0 for all</button>
         </div>
-      </section>
-      <section class="grid" id="grid" aria-label="Catalogue items"></section>
-      <p id="empty" class="empty" hidden>Nothing matches. Clear a filter or the search.</p>
-    </main>
+        <section class="grid" id="grid" aria-label="Catalogue items"></section>
+        <p id="empty" class="empty" hidden>Nothing matches. Clear a kind or the search.</p>
+      </main>
+      <aside id="insp" class="insp" aria-label="Details">
+        <p id="none" class="none">Pick something to see it big, try seeds and copy the line of code that draws it.</p>
+        <div id="detail" hidden>
+          <button type="button" id="closeInsp" class="close" aria-label="Close the details">✕</button>
+          <div class="big"><canvas id="big" role="img"></canvas></div>
+          <h2 id="dName"></h2>
+          <p id="dId" class="id"></p>
+          <div id="dTags" class="dtags" aria-label="Its group and kinds"></div>
+          <div id="seedRow" class="seedRow">
+            <label for="seed">Seed</label>
+            <input id="seed" type="number" min="0" step="1" />
+            <button type="button" id="prevSeed" class="quiet" aria-label="The seed before">◀</button>
+            <button type="button" id="roll" aria-label="A new look">🎲</button>
+            <button type="button" id="nextSeed" class="quiet" aria-label="The next seed">▶</button>
+          </div>
+          <pre id="code" class="code"></pre>
+          <button type="button" id="copy" class="copy">Copy code</button>
+        </div>
+      </aside>
+    </div>
     <script type="module" src="./demo/catalogue.js"></script>
   </body>
 </html>

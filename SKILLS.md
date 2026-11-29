@@ -71,21 +71,21 @@ src/tinyRace.js        race tracks: CIRCUIT (a layout), makeTrack,
                        drawTyreStack, drawThing
 race.html + demo/race.js  Tiny Race: the full-screen race game (you and four
                        computer cars, three laps; keys or touch buttons)
-index.html             the demo page (town, looks, buildings, gallery)
-catalogue.html         the catalogue page: every item on a card, filters,
-                       seeds, copy code
+index.html + demo/town.css  the town, full screen (only the town: the canvas
+                       fills the window; the clock, the place name, a tip,
+                       the Menu with every setting and the links)
+catalogue.html         the catalogue page: groups and kinds, tiles, details
 demo/catalogue.js      the catalogue: the item list (people, cat, buildings,
-                       one card per shop kind), kinds (tags), filters kept in
-                       the address, seed per card, copy code
-demo/catalogue.css     the catalogue's look
-demo/demo.js           the demo page's Looks (every look) and Gallery (the
-                       front-page park was removed: the owner did not use it)
+                       one card per shop kind), kinds (tags), filters and
+                       the pick kept in the address, the tiles, the details
+                       (preview, seed, copy code)
+demo/catalogue.css     the catalogue's look; demo/demo.css its colours and
+                       buttons (light and dark)
 demo/town.js           the town (walk around the map; 44 walkers since the
                        owner halved them: 20 anywhere, 5 schoolyard kids, 4
                        plaza, 3 each shrine, square, park, playground, 3 dog
                        walkers; townspeople, kids in
-                       the schoolyard, shrine visitors, cats) and the
-                       Buildings sheet
+                       the schoolyard, shrine visitors, cats), the menu
 demo/life.js           small life in the demo town: who sits, rides, sweeps,
                        bows, plays, feeds the ducks; pigeons, crows, the
                        napping cat, rubbish day, dogs greeting, commuters
@@ -372,8 +372,8 @@ DotGothic16 (`SIGN_FONT`) through `r.text`: it picks the biggest size of 32,
 24, 16, 12, 10 device pixels that fits the box, or returns false and the sign
 draws dashes instead. It needs `dpx` (device pixels per canvas pixel): the
 canvas is made dpx times bigger and the context scaled, so the pixel art
-stays crisp and the letters get real pixels (town 4, the Buildings sheet and
-catalogue cards 6). Painters moved sideways use `shifted(r, ox)` so they keep
+stays crisp and the letters get real pixels (town 4, the
+catalogue's tiles and details 6). Painters moved sideways use `shifted(r, ox)` so they keep
 `text`, `px` and `force`. Small pictures (crosses, letters, the clock) are
 `icon(r, dx, up, rows, colours)`: rows of characters, one pixel each, so they
 stay sharp and symmetric. The pages load DotGothic16 from Google Fonts and
@@ -385,7 +385,7 @@ than the people). The layout is written at scale 1; `makeTown` multiplies
 every position and size (`scaled`), street sizes come from `streetDims(k)`,
 and each building, thing and plant gets `scale`; the drawings are made for
 1.5, so in the town they are drawn pixel for pixel. People are never scaled.
-The Buildings sheet and the catalogue show everything at 1.5 too.
+The catalogue shows everything at 1.5 too.
 
 The owner's rules: every building faces you and **its whole picture is solid
 ground** (`buildingSolids`), so nobody is ever hidden behind one: to get past
@@ -615,8 +615,19 @@ when braking and an amber one when blinking. Turns are planned 40 px before the 
 vehicle has swung round). drawTownView draws `drawVehicleBeams` faintly ('lighter', 70 %)
 under everything on a dark day (rain, storm, fog) so the headlamps show.
 
-**Full screen** (the owner, Nov 2026): the `#townBox` (the canvas and an Exit button) goes full screen (Fullscreen API; else the class
-`full` covers the page), the canvas at `min(100vw, 100vh * 4/3)`; Esc leaves it.
+**The town page** (the owner: "separate the town and the catalogue", "make the town a full screen
+experience"; chose B, one Menu button, from mock-ups on the real town): `index.html` is only the town.
+The canvas fills the window: a town pixel is `zoom` screen pixels (a whole number, about 150 town
+pixels across the window's short side, at least 2), the view `ceil(window / zoom)` town pixels
+(`fit()`, again on resize), drawn 4 times bigger underneath (`D`) as before. Over it: the clock (drawn
+in the canvas, top left), the place name (bottom left), a tip on how to play (fades after 9 s, sooner
+once you walk), the Menu button (top right). The menu (`#menu`; a panel on the right, from the bottom
+on a phone; Esc or a tap on the town closes it): Time (passing, day, night), Season and Weather (auto
+shows what it is now), Sound (on, off; M), Monsters (shown, hidden), New people, Full screen (the
+browser's own, on `document.documentElement`; not shown where there is none), the links to the
+catalogue and Tiny Race, and the keys. The keys do not walk you while the menu is open. The Looks,
+Buildings and Gallery sections and demo/demo.js were removed (the owner: the catalogue shows every look
+and building).
 
 **The train** (`drawTrain`, the owner, Nov 2026): side on, two carriages (`cars`, the owner: not four) of 60 (62 with the gangway):
 wheels on two bogies, the floor's gear, the body (commuter: silver with ribbed lower panels, the
@@ -991,7 +1002,7 @@ they meet, a shop's chime as you step up to its door, the shrine's bell and two 
 day, the school chime at 8:30 and 15:30, birds by day (more before 9), pigeons cooing near you and their
 flutter when a flock flies up, crows on the wires 16:00-19:30, cicadas on summer days (8:30-17:30, not
 in rain), crickets on summer and autumn nights, rain (not snow), thunder 0.6-1.8 s after each lightning
-strike (`lightningAt(t)` from tinyTown). The Sound button under the town (or M) mutes it, remembered
+strike (`lightningAt(t)` from tinyTown). Sound in the town's menu (or M) mutes it, remembered
 in the browser (`localStorage` tinyTown.sound). Checks: a scripted walk logs what plays (summer day,
 autumn storm, summer night), no page errors.
 
@@ -1076,11 +1087,9 @@ short side (the canvas is `dpx` device pixels per map pixel, a whole number).
 
 - **A new look part:** add a value to the list (`HATS`, `TOPS` ...), draw it
   in `drawCharacter` with a few `R(...)` calls relative to `B` / `Hd`, add it
-  to `parts` in `demo/demo.js` (the Looks canvas) and its caption in
-  `index.html`, describe it above. Check it at real size first: if it does
+  to the catalogue (demo/catalogue.js), describe it above. Check it at real size first: if it does
   not show at 5 × 15, it does not go in.
-- **A new starter look:** add it to `LOOKS` (it shows in the Looks canvas's
-  top row; add its name to the caption).
+- **A new starter look:** add it to `LOOKS` and to `PEOPLE` in demo/catalogue.js.
 - **A new building:** add its label and two or three widths at the end of
   `TYPES`, and its drawing to a part file in `src/full/` (`approved: false`)
   with the kit's sizes; let the seed choose its floors, windows, door and
@@ -1104,7 +1113,7 @@ short side (the canvas is `dpx` device pixels per map pixel, a whole number).
 - **A refactor must not change a pixel.** Before it, render everything that
   is deterministic and keep a hash per picture (the whole town by day, at
   dusk and at night with traffic and people from fixed seeds, the town's
-  layout, the Buildings sheet, every catalogue card with the clock frozen
+  layout, every catalogue card with the clock frozen
   and Math.random seeded); after it, render again and compare: all equal.
   (Done for the Nov 2026 clean-up: 210 pictures, all the same.)
 
