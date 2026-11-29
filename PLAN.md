@@ -744,6 +744,14 @@ bubble lab, so games can use them and they can grow.
     tyres go, a slide of up to about 32 degrees that keeps most of the speed (a little quicker than
     gripping when done well); a tip under the countdown; the phone's buttons a little smaller to fit.
 
+106. **Sound** (the owner: "our game lacks liveliness"): chosen from a sound board of two styles and
+    four scenes, B natural for everything; the rain made subtle (a soft wash and pitchless taps, after
+    "a broken radio" and "gurgling water"). In the town, heard from where it happens (louder near you,
+    left or right): cars and the train going by, horns, the bus's chime, the level crossing's bell, the
+    crossing's chirps, footsteps, people talking, bicycle bells, dogs, shop chimes, the shrine, the
+    school chime, birds, pigeons, crows, cicadas, crickets, rain, thunder, your engine. A Sound button
+    (M) under the town. New: src/tinySound.js, demo/sound.js.
+
 ## In progress
 
 - Vehicles, round two (the owner's order, Nov 2026; all done: 77, 78, 82 as a parcel truck, 84 as a coin-parking lot): 1. a more detailed redraw of the cars,

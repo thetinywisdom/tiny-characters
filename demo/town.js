@@ -5,6 +5,7 @@ import { drawTownView, makeTown } from '../src/tinyTown.js';
 import { VEHICLES, makeTraffic } from '../src/tinyTraffic.js';
 import { drawSpeech, emote, moodFor, sayDuration, speak } from '../src/tinySpeech.js';
 import { makeLife } from './life.js';
+import { makeTownSound } from './sound.js';
 
 // The town: a 2D map of streets and blocks. The view follows you (the gold
 // ring): arrow keys / WASD, or tap where to go (tap a building to walk to its
@@ -20,6 +21,17 @@ const here = document.querySelector('#here');
 const town = makeTown();
 const traffic = makeTraffic(town, { cars: 18, buses: 2 });
 const area = (name) => town.areas.find((a) => a.name === name);
+// the sounds (demo/sound.js): they start with your first tap or key (browsers ask for one); the Sound
+// button (or M) turns them off and on, remembered in this browser
+const townSound = makeTownSound({ town, traffic }), soundButton = document.querySelector('#sound');
+try { townSound.sound.muted = localStorage.getItem('tinyTown.sound') === 'off'; } catch { /* no storage */ }
+const showSound = () => { if (soundButton) { soundButton.textContent = `Sound: ${townSound.sound.muted ? 'off' : 'on'}`; soundButton.setAttribute('aria-pressed', String(!townSound.sound.muted)); } };
+const wake = () => townSound.sound.start();
+addEventListener('pointerdown', wake); addEventListener('keydown', wake);
+const toggleSound = () => { townSound.sound.muted = !townSound.sound.muted; townSound.sound.start(); showSound(); try { localStorage.setItem('tinyTown.sound', townSound.sound.muted ? 'off' : 'on'); } catch { /* no storage */ } };
+soundButton?.addEventListener('click', toggleSound);
+addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm' && !e.repeat && active()) toggleSound(); });
+showSound();
 
 let ride = null, hint = null;   // riding (below): { kind: 'bike' | 'scooter' | 'car' | 'bus', v, to }; the hint shown
 let people, you, seed = 11, players = [], ball = null, smallLife = null;
@@ -76,7 +88,7 @@ function newPeople() {
 }
 newPeople();
 // for trying things out in the browser's console (and for tests): the town, its traffic, you
-window.tinyTown = { town, traffic, get you() { return you; }, get people() { return people; }, get life() { return smallLife; }, get hour() { return hour; }, set hour(h) { hour = h; } };
+window.tinyTown = { town, traffic, sound: townSound.sound, get you() { return you; }, get people() { return people; }, get life() { return smallLife; }, get hour() { return hour; }, set hour(h) { hour = h; } };
 
 const active = () => (document.body.dataset.active ?? 'town') === 'town';
 addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow') && active()) e.preventDefault(); keys.add(e.key.toLowerCase()); if (e.key.toLowerCase() === 'e' && hint && !e.repeat) hint.act(); });
@@ -418,6 +430,7 @@ function frame(now) {
   }
   const shownPeople = people.filter((p) => !p.away && (showMonsters || !p.monster));
   traffic.update(dt, t, shownPeople);
+  townSound.update(dt, t, { you, ride, view, people: shownPeople, life: smallLife, hour, season: seasonNow(), weather: weatherNow() });
   if (timeMode === 'passing') { const h = hour + dt / 8; if (h >= 24) day++; hour = h % 24; }
   const season = seasonNow(), raining = rainingNow();
   umbrellas(raining); label(); footprints(season, raining, t);

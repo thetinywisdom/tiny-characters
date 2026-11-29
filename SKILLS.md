@@ -61,6 +61,11 @@ src/tinyLife.js        small life (drawing only): POSES, drawPose (sitBench,
 src/tinyTown.js        the 2D town map: makeTown, drawTownView,
                        DEFAULT_TOWN (layout, ground, walkable ground,
                        path finding, place names)
+src/tinySound.js       the town's sounds (made from tones and noise, no
+                       files): makeSound (start, muted, volume, listener,
+                       hear, at, play, bed), SOUNDS
+demo/sound.js          what the town is heard doing, each frame
+                       (makeTownSound: traffic, people, small life, weather)
 src/tinyRace.js        race tracks: CIRCUIT (a layout), makeTrack,
                        paintTrack, drawGrandstand, drawStartLights,
                        drawTyreStack, drawThing
@@ -953,6 +958,42 @@ the demo decides who does what.
   into a taxi. Laundry 8-16, shutters 21-7, rubbish 6-11, sweeping 6-10.
   Commuters come out one by one when the train stops and go home when they
   get where they were going.
+
+## How the sounds work (src/tinySound.js, demo/sound.js)
+
+The owner: "our game lacks liveliness"; sound first. Picked from a sound board (an artifact, "Town Sound
+Board": every sound in two styles, A chiptune and B natural, and 20 s scenes in A, B and a mix): **B,
+natural, for everything**. The rain was redone twice on the owner's word (a steady hiss "sounded like a
+broken radio"; pitched drops "like someone gurgling water"): now a deep wash (pink noise smoothed twice)
+under a few hundred soft taps a second with no pitch, rendered once into a 4 s stereo buffer and looped,
+kept quiet.
+
+**tinySound** makes every sound in Web Audio from oscillators, filtered noise and bell partials (a
+compressor at the end, a make-up gain of 3). `start()` must come from a tap or a key (the browser's
+rule; town.js calls it on the first pointerdown or keydown). `listener(x, y, range)`: where you hear
+from (you; range three quarters of the view's width, at least 160 px). `at(name, x, y)` plays a sound
+at a place: loudness `(1 - d / range)^1.4` (up and down counts 1.3 times, the town being foreshortened),
+pan from the side (`dx / (range * 0.55)`), not at all beyond the range (`o.min` keeps it at least that
+loud: the school chime across town). `play(name, { pan, k })` plays it as given. `bed(name, level)`
+eases a held sound to a level each frame: `rain`, `cicadas` (band-passed noise trembling at 85 Hz, a slow
+rise and fall), `engine` (yours, its pitch with the speed).
+
+**demo/sound.js** (`makeTownSound`, `update` each frame after the traffic) looks at the town and plays
+what has just happened: a car going by once as it comes within 70 px heading your way (panned across
+as it passes; wet tyres in rain; lower for buses and trucks; softer for scooters), the train once per
+pass (5.5 s, panned along its way), a horn from a car held up over 5 s (now and then, 25 s apart), the
+bus's door hiss and chime as it stops, the level crossing bell (alternating two pitches every 0.42 s)
+while a gate near you is down, the crossing's bird chirps every 1.2 s while the walkers' light is green
+at the junction you stand by (`lightAt(jn, 'h') === 'red'`), your footsteps every 0.32 s (softer off
+the road, muffled in snow), a babble for each new line someone says (as long as the line; higher for
+kids, lower for grey hair), a cyclist's bell passing you (half the time, 15 s apart), dogs barking when
+they meet, a shop's chime as you step up to its door, the shrine's bell and two claps every 18-38 s by
+day, the school chime at 8:30 and 15:30, birds by day (more before 9), pigeons cooing near you and their
+flutter when a flock flies up, crows on the wires 16:00-19:30, cicadas on summer days (8:30-17:30, not
+in rain), crickets on summer and autumn nights, rain (not snow), thunder 0.6-1.8 s after each lightning
+strike (`lightningAt(t)` from tinyTown). The Sound button under the town (or M) mutes it, remembered
+in the browser (`localStorage` tinyTown.sound). Checks: a scripted walk logs what plays (summer day,
+autumn storm, summer night), no page errors.
 
 ## How the race works (src/tinyRace.js, demo/race.js)
 

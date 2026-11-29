@@ -6,6 +6,7 @@
 //   drawTownView(g, town, view, sprites, t)
 //                               the part of the town in view, people and cats in it
 //   DEFAULT_TOWN                the town the demo walks around in
+//   lightningAt(t)              a storm's flash at t ({ f, n }), for the thunder
 //
 // The rules (agreed with the owner):
 //  - every building faces you, and its whole picture is solid ground, so
@@ -778,6 +779,8 @@ function flashOf(t) {
   const ph = t - n * STORM - whash(n * 7 + 2) * (STORM - 1);
   return [ph < 0 ? 0 : ph < 0.08 ? 1 : ph < 0.16 ? 0 : ph < 0.26 ? 0.8 : ph < 0.5 ? (0.5 - ph) / 0.24 * 0.4 : 0, n, ph];
 }
+/** The lightning at t: { f (how bright, 0..1), n (which strike) }, for the thunder's sound (demo/sound.js). */
+export function lightningAt(t) { const [f, n] = flashOf(t); return { f, n }; }
 /** Thunder: the sky flashes (brighter at night) and a jagged pixel bolt strikes down from the top of the view. */
 function drawThunder(g, view, t, night) {
   const [f, n, ph] = flashOf(t); if (!f) return;
